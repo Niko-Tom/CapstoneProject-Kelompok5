@@ -52,10 +52,10 @@
                 </div>
             </div>
             <div class="metric-value-row">
-                <span class="metric-value">0</span>
+                <span class="metric-value">{{ $karyawanAktif ?? 0 }}</span>
                 <span class="metric-unit">Orang</span>
             </div>
-            <p class="metric-note">Tenaga penjahit berstatus aktif</p>
+            <p class="metric-note">Dari total {{ $totalKaryawan ?? 0 }} tenaga kerja terdaftar</p>
         </article>
 
         <article class="metric-card">

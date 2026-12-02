@@ -1,0 +1,404 @@
+:root {
+    --spk-navy: #0F172A;
+    --spk-indigo: #312E81;
+    --spk-border: #CBD5E1;
+    --spk-muted: #64748B;
+    --spk-bg: #F1F5F9;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body.spk-body {
+    margin: 0;
+    padding: 1.5rem 1rem 2.5rem;
+    background-color: var(--spk-bg);
+    color: var(--spk-navy);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Toolbar Cetak (Hanya muncul di layar) */
+.spk-toolbar {
+    max-width: 210mm;
+    margin: 0 auto 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.spk-toolbar-info {
+    font-size: 0.82rem;
+    color: var(--spk-muted);
+}
+
+.spk-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.spk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 1rem;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+}
+
+.spk-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.spk-btn--outline {
+    background-color: #FFFFFF;
+    border-color: var(--spk-border);
+    color: var(--spk-navy);
+}
+
+.spk-btn--outline:hover {
+    background-color: #F8FAFC;
+}
+
+.spk-btn--primary {
+    background-color: var(--spk-indigo);
+    color: #FFFFFF;
+}
+
+.spk-btn--primary:hover {
+    background-color: #25236B;
+}
+
+/* Lembar Kertas A4 SPK */
+.spk-sheet {
+    max-width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    padding: 16mm 15mm;
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Kop Surat Perusahaan */
+.spk-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 12px;
+    border-bottom: 2.5px solid var(--spk-navy);
+}
+
+.spk-company {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.spk-logo-oval {
+    width: 54px;
+    height: 34px;
+    border: 2.5px solid var(--spk-indigo);
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--spk-indigo);
+    flex-shrink: 0;
+}
+
+.spk-company-name {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+.spk-company-sub {
+    margin: 2px 0 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--spk-indigo);
+}
+
+.spk-company-addr {
+    margin: 2px 0 0;
+    font-size: 0.68rem;
+    color: var(--spk-muted);
+}
+
+.spk-doc-box {
+    text-align: right;
+}
+
+.spk-doc-title {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--spk-indigo);
+}
+
+.spk-doc-num {
+    margin: 4px 0 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--spk-navy);
+}
+
+.spk-doc-date {
+    margin: 2px 0 0;
+    font-size: 0.68rem;
+    color: var(--spk-muted);
+}
+
+/* Identitas Operator / Karyawan */
+.spk-section-title {
+    margin: 14px 0 8px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--spk-indigo);
+}
+
+.spk-identity-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 18px;
+    padding: 10px 12px;
+    border: 1px solid var(--spk-border);
+    border-radius: 6px;
+    background-color: #F8FAFC;
+    font-size: 0.76rem;
+}
+
+.spk-id-row {
+    display: grid;
+    grid-template-columns: 125px 10px 1fr;
+    align-items: baseline;
+}
+
+.spk-id-label {
+    color: var(--spk-muted);
+    font-weight: 500;
+}
+
+.spk-id-val {
+    font-weight: 700;
+    color: var(--spk-navy);
+}
+
+.spk-status-tag {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
+.spk-status-tag--aktif {
+    background-color: #ECFDF5;
+    color: #059669;
+    border: 1px solid #A7F3D0;
+}
+
+.spk-status-tag--nonaktif {
+    background-color: #FEF2F2;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+}
+
+.spk-note-box {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border: 1px dashed var(--spk-border);
+    border-radius: 6px;
+    font-size: 0.74rem;
+    line-height: 1.45;
+}
+
+/* Tabel Lembar Pencatatan SPK */
+.spk-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.73rem;
+}
+
+.spk-table th,
+.spk-table td {
+    border: 1px solid #94A3B8;
+    padding: 7px 6px;
+}
+
+.spk-table thead th {
+    background-color: #0F172A;
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.67rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-align: center;
+}
+
+.spk-table tbody td {
+    height: 29px;
+}
+
+.spk-table tbody td.col-center {
+    text-align: center;
+}
+
+.spk-col-no { width: 34px; }
+.spk-col-tgl { width: 82px; }
+.spk-col-kode { width: 112px; }
+.spk-col-target { width: 68px; }
+.spk-col-selesai { width: 78px; }
+.spk-col-lembur { width: 74px; }
+.spk-col-qc { width: 72px; }
+
+.spk-total-label {
+    text-align: right;
+    padding-right: 10px;
+}
+
+.spk-table tfoot td {
+    background-color: #F8FAFC;
+    font-weight: 700;
+}
+
+/* Ketentuan Penggajian */
+.spk-rules {
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--spk-border);
+    background-color: #F8FAFC;
+    font-size: 0.7rem;
+    line-height: 1.5;
+    color: #334155;
+}
+
+.spk-rules strong {
+    color: var(--spk-navy);
+}
+
+.spk-rules ul {
+    margin: 4px 0 0;
+    padding-left: 16px;
+}
+
+/* Kolom Tanda Tangan */
+.spk-signatures {
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    text-align: center;
+    font-size: 0.74rem;
+}
+
+.spk-sign-role {
+    margin: 0;
+    color: var(--spk-muted);
+}
+
+.spk-sign-space {
+    height: 54px;
+}
+
+.spk-sign-name {
+    margin: 0;
+    font-weight: 700;
+    color: var(--spk-navy);
+    border-top: 1px solid #64748B;
+    padding-top: 4px;
+    display: inline-block;
+    min-width: 145px;
+}
+
+.spk-sign-blank {
+    display: inline-flex;
+    justify-content: space-between;
+    align-items: center;
+    min-width: 165px;
+    padding: 4px 2px 0;
+}
+
+.spk-sign-sub {
+    margin: 2px 0 0;
+    font-size: 0.66rem;
+    color: var(--spk-muted);
+}
+
+.spk-footer-note {
+    margin-top: 14px;
+    padding-top: 8px;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.66rem;
+    color: var(--spk-muted);
+}
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 10mm;
+    }
+
+    body.spk-body {
+        background-color: #FFFFFF;
+        padding: 0;
+    }
+
+    .spk-toolbar {
+        display: none !important;
+    }
+
+    .spk-sheet {
+        max-width: none;
+        min-height: auto;
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .spk-table thead th {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .spk-identity-grid,
+    .spk-rules,
+    .spk-status-tag {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
