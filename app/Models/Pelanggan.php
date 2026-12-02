@@ -13,6 +13,7 @@ class Pelanggan extends Model
         'Dinas / Pemda' => 'Dinas',
         'Swasta' => 'Swasta',
         'Pendidikan' => 'Pendidikan',
+        'Lainnya' => 'Lainnya',
     ];
 
     protected $fillable = [

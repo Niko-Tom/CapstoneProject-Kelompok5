@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KaryawanController;
+use App\Http\Controllers\PelangganController;
 use Illuminate\Support\Facades\Route;
 
 // Redirect root to dashboard (if logged in) or login
@@ -28,4 +29,13 @@ Route::middleware('auth')->group(function () {
     Route::put('/karyawan/{karyawan}', [KaryawanController::class, 'update'])->name('karyawan.update');
     Route::patch('/karyawan/{karyawan}/toggle-status', [KaryawanController::class, 'toggleStatus'])->name('karyawan.toggle-status');
     Route::delete('/karyawan/{karyawan}', [KaryawanController::class, 'destroy'])->name('karyawan.destroy');
+
+    // Manajemen Data Pelanggan & Instansi
+    Route::get('/pelanggan', [PelangganController::class, 'index'])->name('pelanggan.index');
+    Route::get('/pelanggan/export', [PelangganController::class, 'export'])->name('pelanggan.export');
+    Route::get('/pelanggan/check-duplicate', [PelangganController::class, 'checkDuplicate'])->name('pelanggan.check-duplicate');
+    Route::post('/pelanggan/bulk-action', [PelangganController::class, 'bulkAction'])->name('pelanggan.bulk-action');
+    Route::post('/pelanggan', [PelangganController::class, 'store'])->name('pelanggan.store');
+    Route::put('/pelanggan/{pelanggan}', [PelangganController::class, 'update'])->name('pelanggan.update');
+    Route::delete('/pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])->name('pelanggan.destroy');
 });
