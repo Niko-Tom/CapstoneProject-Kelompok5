@@ -231,24 +231,4 @@ class KaryawanTest extends TestCase
         $this->assertDatabaseMissing('karyawans', ['id' => $k1->id]);
         $this->assertDatabaseHas('karyawans', ['id' => $k2->id]);
     }
-
-    public function test_admin_can_view_printable_kartu_spk(): void
-    {
-        $karyawan = Karyawan::create([
-            'nomor_identitas' => 'KRY-001',
-            'nama_lengkap' => 'Ahmad Fauzi',
-            'no_hp' => '0812-3456-7891',
-            'bagian' => 'Penjahit Utama',
-            'status' => 'aktif',
-            'tanggal_masuk' => '2023-01-12',
-        ]);
-
-        $response = $this->actingAs($this->admin)->get("/karyawan/{$karyawan->id}/kartu-spk");
-
-        $response->assertStatus(200);
-        $response->assertSee('Kartu Kerja / SPK Operator');
-        $response->assertSee('CV PRASTY MANDIRI');
-        $response->assertSee('Ahmad Fauzi');
-        $response->assertSee('KRY-001');
-    }
 }

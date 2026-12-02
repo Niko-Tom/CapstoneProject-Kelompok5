@@ -25,7 +25,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/karyawan/export', [KaryawanController::class, 'export'])->name('karyawan.export');
     Route::post('/karyawan/bulk-action', [KaryawanController::class, 'bulkAction'])->name('karyawan.bulk-action');
     Route::post('/karyawan', [KaryawanController::class, 'store'])->name('karyawan.store');
-    Route::get('/karyawan/{karyawan}/kartu-spk', [KaryawanController::class, 'kartuSpk'])->name('karyawan.kartu-spk');
     Route::put('/karyawan/{karyawan}', [KaryawanController::class, 'update'])->name('karyawan.update');
     Route::patch('/karyawan/{karyawan}/toggle-status', [KaryawanController::class, 'toggleStatus'])->name('karyawan.toggle-status');
     Route::delete('/karyawan/{karyawan}', [KaryawanController::class, 'destroy'])->name('karyawan.destroy');

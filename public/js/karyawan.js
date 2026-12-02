@@ -196,9 +196,8 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // ===== Interaksi Klik Baris Tabel -> Update Panel Detail & Link Kartu SPK =====
+    // ===== Interaksi Klik Baris Tabel -> Update Panel Detail =====
     const rows = document.querySelectorAll('.js-karyawan-row');
-    const detailSpkBtn = document.getElementById('detailKartuSpkBtn');
 
     rows.forEach(function (row) {
         row.addEventListener('click', function (event) {
@@ -226,10 +225,6 @@ document.addEventListener('DOMContentLoaded', function () {
             setText('detailCatatan', d.catatan && d.catatan.trim() !== ''
                 ? d.catatan
                 : 'Belum ada catatan khusus penugasan mesin untuk karyawan ini.');
-
-            if (detailSpkBtn && d.kartuSpkUrl) {
-                detailSpkBtn.href = d.kartuSpkUrl;
-            }
 
             const statusBadge = document.getElementById('detailStatusBadge');
             if (statusBadge) {

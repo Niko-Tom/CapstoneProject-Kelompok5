@@ -149,15 +149,6 @@ class KaryawanController extends Controller
             ->with('success', $message);
     }
 
-    public function kartuSpk(Karyawan $karyawan): View
-    {
-        return view('karyawan.kartu-spk', [
-            'karyawan' => $karyawan,
-            'nomorDokumen' => 'SPK-OPR/' . $karyawan->nomor_identitas . '/' . now()->format('Y/m'),
-            'tanggalCetak' => now()->translatedFormat('d F Y'),
-        ]);
-    }
-
     public function export(Request $request): StreamedResponse
     {
         $query = Karyawan::query()->orderBy('nomor_identitas');

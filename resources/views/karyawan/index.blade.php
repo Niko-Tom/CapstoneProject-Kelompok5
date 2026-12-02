@@ -198,7 +198,6 @@
                             data-catatan="{{ $karyawan->catatan_khusus ?? '' }}"
                             data-update-url="{{ route('karyawan.update', $karyawan) }}"
                             data-toggle-url="{{ route('karyawan.toggle-status', $karyawan) }}"
-                            data-kartu-spk-url="{{ route('karyawan.kartu-spk', $karyawan) }}"
                         >
                             <td class="col-check">
                                 <input type="checkbox" class="js-row-checkbox" value="{{ $karyawan->id }}" aria-label="Pilih {{ $karyawan->nama_lengkap }}">
@@ -377,14 +376,6 @@
                 </div>
 
                 <div class="detail-actions">
-                    <a
-                        href="{{ route('karyawan.kartu-spk', $selectedKaryawan) }}"
-                        target="_blank"
-                        id="detailKartuSpkBtn"
-                        class="btn btn-outline"
-                    >
-                        Cetak Kartu SPK
-                    </a>
                     <a href="#" class="btn btn-primary">Buka di Penggajian &rarr;</a>
                 </div>
             </div>
