@@ -65,16 +65,17 @@
                         <div class="phone-input-group">
                             <span class="phone-prefix">+62</span>
                             <input
-                                type="text"
+                                type="tel"
                                 id="create_no_hp"
                                 name="no_hp"
+                                inputmode="numeric"
                                 value="{{ old('_form_type') === 'create' ? old('no_hp') : '' }}"
-                                placeholder="0812-3456-7890"
+                                placeholder="0812-3456-7890 (11-13 digit)"
                                 required
                                 class="field-input"
                             >
                         </div>
-                        <p class="field-help">Digunakan aktif untuk koordinasi SPK harian dan distribusi slip gaji.</p>
+                        <p class="field-help">Wajib terdiri dari 11 hingga 13 digit angka aktif.</p>
                         @if(old('_form_type') === 'create')
                             @error('no_hp')
                                 <p class="field-error">{{ $message }}</p>

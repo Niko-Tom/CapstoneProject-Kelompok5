@@ -10,11 +10,11 @@ class Karyawan extends Model
     protected $table = 'karyawans';
 
     public const BAGIAN_OPTIONS = [
-        'Penjahit Utama' => 'Penjahit (Sewing)',
-        'Penjahit Standar' => 'Penjahit (Sewing)',
-        'Pemotong Pola' => 'Pemotong (Cutting)',
-        'Operator Bordir' => 'Bordir Komputer',
-        'Finishing' => 'Finishing & Setrika',
+        'Cutting' => 'Pemotongan Pola & Kain',
+        'Penjahit' => 'Produksi Jahit (Sewing)',
+        'Finishing' => 'Quality Control & Kemas',
+        'Tukang Press' => 'Setrika Uap & Press',
+        'Bordir' => 'Bordir Komputer & Logo',
     ];
 
     protected $fillable = [

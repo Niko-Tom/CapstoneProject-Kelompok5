@@ -55,6 +55,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         editForm.action = dataset.updateUrl;
 
+        const metaUrl = document.getElementById('edit_karyawan_meta_url');
+        const metaKode = document.getElementById('edit_karyawan_meta_kode');
+        const metaToggle = document.getElementById('edit_karyawan_meta_toggle');
+        if (metaUrl) metaUrl.value = dataset.updateUrl || '';
+        if (metaKode) metaKode.value = dataset.kode || '';
+        if (metaToggle) metaToggle.value = dataset.toggleUrl || '';
+
         const kodeInput = document.getElementById('edit_nomor_identitas');
         const namaInput = document.getElementById('edit_nama_lengkap');
         const hpInput = document.getElementById('edit_no_hp');
@@ -68,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (kodeInput) kodeInput.value = dataset.kode || '';
         if (namaInput) namaInput.value = dataset.nama || '';
         if (hpInput) hpInput.value = dataset.hp || '';
-        if (bagianSelect) bagianSelect.value = dataset.bagian || 'Penjahit Standar';
+        if (bagianSelect) bagianSelect.value = dataset.bagian || 'Penjahit';
         if (tanggalInput) tanggalInput.value = dataset.tanggalRaw || '';
         if (catatanInput) catatanInput.value = dataset.catatan || '';
         if (subtitleEl) subtitleEl.textContent = dataset.nama || 'karyawan';

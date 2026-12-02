@@ -40,7 +40,7 @@ class KaryawanController extends Controller
 
         $totalTenagaKerja = Karyawan::count();
         $totalAktif = Karyawan::aktif()->count();
-        $totalSewing = Karyawan::whereIn('bagian', ['Penjahit Utama', 'Penjahit Standar'])->count();
+        $totalSewing = Karyawan::where('bagian', 'Penjahit')->count();
         $persenSewing = $totalTenagaKerja > 0
             ? round(($totalSewing / $totalTenagaKerja) * 100, 1)
             : 0;

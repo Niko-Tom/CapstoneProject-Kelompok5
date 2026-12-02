@@ -13,10 +13,13 @@
             </button>
         </div>
 
-        <form id="formEditKaryawan" action="#" method="POST" class="modal-form">
+        <form id="formEditKaryawan" action="{{ old('_form_type') === 'edit' ? old('_edit_url', '#') : '#' }}" method="POST" class="modal-form">
             @csrf
             @method('PUT')
             <input type="hidden" name="_form_type" value="edit">
+            <input type="hidden" id="edit_karyawan_meta_url" name="_edit_url" value="{{ old('_form_type') === 'edit' ? old('_edit_url') : '' }}">
+            <input type="hidden" id="edit_karyawan_meta_kode" name="_edit_kode" value="{{ old('_form_type') === 'edit' ? old('_edit_kode') : '' }}">
+            <input type="hidden" id="edit_karyawan_meta_toggle" name="_edit_toggle_url" value="{{ old('_form_type') === 'edit' ? old('_edit_toggle_url') : '' }}">
 
             <div class="modal-body">
                 <div>
@@ -33,7 +36,7 @@
                                 <label for="edit_nomor_identitas" class="field-label">ID Karyawan</label>
                                 <span class="field-hint-top">Auto-generated</span>
                             </div>
-                            <input type="text" id="edit_nomor_identitas" class="field-input" readonly>
+                            <input type="text" id="edit_nomor_identitas" value="{{ old('_form_type') === 'edit' ? old('_edit_kode') : '' }}" class="field-input" readonly>
                             <p class="field-help">Dihasilkan otomatis oleh sistem.</p>
                         </div>
 
@@ -45,6 +48,7 @@
                                 type="text"
                                 id="edit_nama_lengkap"
                                 name="nama_lengkap"
+                                value="{{ old('_form_type') === 'edit' ? old('nama_lengkap') : '' }}"
                                 required
                                 class="field-input"
                             >
@@ -64,14 +68,17 @@
                         <div class="phone-input-group">
                             <span class="phone-prefix">+62</span>
                             <input
-                                type="text"
+                                type="tel"
                                 id="edit_no_hp"
                                 name="no_hp"
+                                inputmode="numeric"
+                                value="{{ old('_form_type') === 'edit' ? old('no_hp') : '' }}"
+                                placeholder="0812-3456-7890 (11-13 digit)"
                                 required
                                 class="field-input"
                             >
                         </div>
-                        <p class="field-help">Digunakan aktif untuk koordinasi SPK harian dan distribusi slip gaji.</p>
+                        <p class="field-help">Wajib terdiri dari 11 hingga 13 digit angka aktif.</p>
                         @if(old('_form_type') === 'edit')
                             @error('no_hp')
                                 <p class="field-error">{{ $message }}</p>
@@ -95,9 +102,16 @@
                             </div>
                             <select id="edit_bagian" name="bagian" required class="field-select">
                                 @foreach($bagianOptions as $bagianKey => $subDivisi)
-                                    <option value="{{ $bagianKey }}">{{ $bagianKey }} ({{ $subDivisi }})</option>
+                                    <option value="{{ $bagianKey }}" {{ (old('_form_type') === 'edit' && old('bagian') === $bagianKey) ? 'selected' : '' }}>
+                                        {{ $bagianKey }} ({{ $subDivisi }})
+                                    </option>
                                 @endforeach
                             </select>
+                            @if(old('_form_type') === 'edit')
+                                @error('bagian')
+                                    <p class="field-error">{{ $message }}</p>
+                                @enderror
+                            @endif
                         </div>
 
                         <div class="field-group">
@@ -108,9 +122,15 @@
                                 type="date"
                                 id="edit_tanggal_masuk"
                                 name="tanggal_masuk"
+                                value="{{ old('_form_type') === 'edit' ? old('tanggal_masuk') : '' }}"
                                 required
                                 class="field-input"
                             >
+                            @if(old('_form_type') === 'edit')
+                                @error('tanggal_masuk')
+                                    <p class="field-error">{{ $message }}</p>
+                                @enderror
+                            @endif
                         </div>
                     </div>
 
@@ -120,11 +140,11 @@
                         </div>
                         <div class="status-radio-group">
                             <label class="status-radio-option">
-                                <input type="radio" id="edit_status_aktif" name="status" value="aktif">
+                                <input type="radio" id="edit_status_aktif" name="status" value="aktif" {{ (old('_form_type') === 'edit' && old('status', 'aktif') === 'aktif') ? 'checked' : '' }}>
                                 <span>Aktif Bekerja</span>
                             </label>
                             <label class="status-radio-option">
-                                <input type="radio" id="edit_status_nonaktif" name="status" value="non-aktif">
+                                <input type="radio" id="edit_status_nonaktif" name="status" value="non-aktif" {{ (old('_form_type') === 'edit' && old('status') === 'non-aktif') ? 'checked' : '' }}>
                                 <span>Non-Aktif</span>
                             </label>
                         </div>

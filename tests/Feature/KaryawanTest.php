@@ -39,7 +39,7 @@ class KaryawanTest extends TestCase
             'nomor_identitas' => 'KRY-001',
             'nama_lengkap' => 'Ahmad Fauzi',
             'no_hp' => '0812-3456-7891',
-            'bagian' => 'Penjahit Utama',
+            'bagian' => 'Penjahit',
             'status' => 'aktif',
             'tanggal_masuk' => '2023-01-12',
         ]);
@@ -57,10 +57,10 @@ class KaryawanTest extends TestCase
         $response = $this->actingAs($this->admin)->post('/karyawan', [
             'nama_lengkap' => 'Budi Santoso',
             'no_hp' => '812-3456-7890',
-            'bagian' => 'Penjahit Standar',
+            'bagian' => 'Tukang Press',
             'tanggal_masuk' => '2025-05-15',
             'status' => 'aktif',
-            'catatan_khusus' => 'Spesialis jahit kerah kemeja drill.',
+            'catatan_khusus' => 'Spesialis setrika uap boiler.',
         ]);
 
         $response->assertRedirect('/karyawan');
@@ -68,12 +68,12 @@ class KaryawanTest extends TestCase
             'nomor_identitas' => 'KRY-001',
             'nama_lengkap' => 'Budi Santoso',
             'no_hp' => '0812-3456-7890',
-            'bagian' => 'Penjahit Standar',
+            'bagian' => 'Tukang Press',
             'status' => 'aktif',
         ]);
     }
 
-    public function test_create_karyawan_validates_required_fields(): void
+    public function test_create_karyawan_validates_required_fields_and_phone_length(): void
     {
         $response = $this->actingAs($this->admin)->post('/karyawan', [
             'nama_lengkap' => '',
@@ -84,6 +84,24 @@ class KaryawanTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors(['nama_lengkap', 'no_hp', 'bagian', 'tanggal_masuk', 'status']);
+
+        // Nomor telepon kurang dari 11 digit harus ditolak
+        $this->actingAs($this->admin)->post('/karyawan', [
+            'nama_lengkap' => 'Roger Gelion',
+            'no_hp' => '0812321',
+            'bagian' => 'Penjahit',
+            'tanggal_masuk' => '2026-12-02',
+            'status' => 'aktif',
+        ])->assertSessionHasErrors('no_hp');
+
+        // Nomor telepon >= 14 digit harus ditolak
+        $this->actingAs($this->admin)->post('/karyawan', [
+            'nama_lengkap' => 'Roger Gelion',
+            'no_hp' => '08123456789012',
+            'bagian' => 'Penjahit',
+            'tanggal_masuk' => '2026-12-02',
+            'status' => 'aktif',
+        ])->assertSessionHasErrors('no_hp');
     }
 
     public function test_admin_can_update_karyawan(): void
@@ -92,7 +110,7 @@ class KaryawanTest extends TestCase
             'nomor_identitas' => 'KRY-001',
             'nama_lengkap' => 'Ahmad Fauzi',
             'no_hp' => '0812-3456-7891',
-            'bagian' => 'Penjahit Standar',
+            'bagian' => 'Penjahit',
             'status' => 'aktif',
             'tanggal_masuk' => '2023-01-12',
         ]);
@@ -100,17 +118,17 @@ class KaryawanTest extends TestCase
         $response = $this->actingAs($this->admin)->put("/karyawan/{$karyawan->id}", [
             'nama_lengkap' => 'Ahmad Fauzi Senior',
             'no_hp' => '0813-8822-9011',
-            'bagian' => 'Penjahit Utama',
+            'bagian' => 'Bordir',
             'tanggal_masuk' => '2023-01-12',
             'status' => 'aktif',
-            'catatan_khusus' => 'Mesin jarum 2.',
+            'catatan_khusus' => 'Mesin bordir komputer.',
         ]);
 
         $response->assertRedirect('/karyawan');
         $this->assertDatabaseHas('karyawans', [
             'id' => $karyawan->id,
             'nama_lengkap' => 'Ahmad Fauzi Senior',
-            'bagian' => 'Penjahit Utama',
+            'bagian' => 'Bordir',
         ]);
     }
 
@@ -120,7 +138,7 @@ class KaryawanTest extends TestCase
             'nomor_identitas' => 'KRY-001',
             'nama_lengkap' => 'Ahmad Fauzi',
             'no_hp' => '0812-3456-7891',
-            'bagian' => 'Penjahit Utama',
+            'bagian' => 'Penjahit',
             'status' => 'aktif',
             'tanggal_masuk' => '2023-01-12',
         ]);
@@ -140,7 +158,7 @@ class KaryawanTest extends TestCase
             'nomor_identitas' => 'KRY-001',
             'nama_lengkap' => 'Ahmad Fauzi',
             'no_hp' => '0812-3456-7891',
-            'bagian' => 'Penjahit Utama',
+            'bagian' => 'Penjahit',
             'status' => 'aktif',
             'tanggal_masuk' => '2023-01-12',
         ]);
@@ -157,7 +175,7 @@ class KaryawanTest extends TestCase
             'nomor_identitas' => 'KRY-001',
             'nama_lengkap' => 'Ahmad Fauzi',
             'no_hp' => '0812-3456-7891',
-            'bagian' => 'Penjahit Utama',
+            'bagian' => 'Penjahit',
             'status' => 'aktif',
             'tanggal_masuk' => '2023-01-12',
         ]);
@@ -166,12 +184,12 @@ class KaryawanTest extends TestCase
             'nomor_identitas' => 'KRY-002',
             'nama_lengkap' => 'Joko Santoso',
             'no_hp' => '0857-1234-9876',
-            'bagian' => 'Pemotong Pola',
+            'bagian' => 'Cutting',
             'status' => 'non-aktif',
             'tanggal_masuk' => '2022-02-18',
         ]);
 
-        $response = $this->actingAs($this->admin)->get('/karyawan?q=Joko&status=non-aktif');
+        $response = $this->actingAs($this->admin)->get('/karyawan?q=Joko&bagian=Cutting&status=non-aktif');
 
         $response->assertStatus(200);
         $response->assertSee('Joko Santoso');
@@ -184,7 +202,7 @@ class KaryawanTest extends TestCase
             'nomor_identitas' => 'KRY-001',
             'nama_lengkap' => 'Ahmad Fauzi',
             'no_hp' => '0812-3456-7891',
-            'bagian' => 'Penjahit Utama',
+            'bagian' => 'Finishing',
             'status' => 'aktif',
             'tanggal_masuk' => '2023-01-12',
         ]);
@@ -201,7 +219,7 @@ class KaryawanTest extends TestCase
             'nomor_identitas' => 'KRY-001',
             'nama_lengkap' => 'Ahmad Fauzi',
             'no_hp' => '0812-3456-7891',
-            'bagian' => 'Penjahit Utama',
+            'bagian' => 'Penjahit',
             'status' => 'aktif',
             'tanggal_masuk' => '2023-01-12',
         ]);
@@ -210,7 +228,7 @@ class KaryawanTest extends TestCase
             'nomor_identitas' => 'KRY-002',
             'nama_lengkap' => 'Siti Nurhaliza',
             'no_hp' => '0813-9876-5432',
-            'bagian' => 'Penjahit Standar',
+            'bagian' => 'Finishing',
             'status' => 'aktif',
             'tanggal_masuk' => '2023-03-05',
         ]);

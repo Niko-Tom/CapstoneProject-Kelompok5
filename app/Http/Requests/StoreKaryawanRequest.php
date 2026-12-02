@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Karyawan;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreKaryawanRequest extends FormRequest
 {
@@ -38,6 +39,25 @@ class StoreKaryawanRequest extends FormRequest
         ];
     }
 
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                $noHp = (string) $this->input('no_hp', '');
+                if ($noHp !== '' && ! $validator->errors()->has('no_hp')) {
+                    $digits = preg_replace('/\D/', '', $noHp);
+                    $length = strlen((string) $digits);
+                    if ($length < 11 || $length >= 14) {
+                        $validator->errors()->add(
+                            'no_hp',
+                            'Nomor telepon / WhatsApp harus terdiri dari 11 hingga 13 digit angka.'
+                        );
+                    }
+                }
+            },
+        ];
+    }
+
     public function messages(): array
     {
         return [
@@ -45,7 +65,7 @@ class StoreKaryawanRequest extends FormRequest
             'nama_lengkap.max' => 'Nama lengkap maksimal 100 karakter.',
             'no_hp.required' => 'Nomor telepon / WhatsApp wajib diisi.',
             'no_hp.max' => 'Nomor telepon maksimal 20 karakter.',
-            'no_hp.regex' => 'Format nomor telepon hanya boleh berisi angka, spasi, + atau tanda hubung.',
+            'no_hp.regex' => 'Nomor telepon hanya boleh berisi angka (boleh disertai tanda + atau -).',
             'bagian.required' => 'Bagian / divisi kerja wajib dipilih.',
             'bagian.in' => 'Bagian / divisi kerja yang dipilih tidak valid.',
             'tanggal_masuk.required' => 'Tanggal mulai bekerja wajib diisi.',
