@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Karyawan;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -13,9 +13,13 @@ class DashboardController extends Controller
     public function index()
     {
         $user = Auth::user();
+        $karyawanAktif = Karyawan::aktif()->count();
+        $totalKaryawan = Karyawan::count();
 
         return view('dashboard', [
             'user' => $user,
+            'karyawanAktif' => $karyawanAktif,
+            'totalKaryawan' => $totalKaryawan,
         ]);
     }
 }

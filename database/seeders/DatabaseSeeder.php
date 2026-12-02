@@ -37,5 +37,7 @@ class DatabaseSeeder extends Seeder
                 'role' => 'pemilik',
             ]
         );
+
+        $this->call(KaryawanSeeder::class);
     }
 }
