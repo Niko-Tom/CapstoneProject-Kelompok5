@@ -219,22 +219,66 @@
                     </div>
                 </div>
 
-                <div>
-                    <h3 class="form-section-title">
-                        <span>3. Preferensi Layanan Seragam</span>
-                        <span class="form-section-sub">(Opsional)</span>
-                    </h3>
+               
+<div>
+    <h3 class="form-section-title">
+    <span>3. Status & Preferensi Layanan Seragam</span>
+    <span class="form-section-sub">Status wajib, catatan opsional</span>
+</h3>
 
-                    <div class="field-group">
-                        <label for="create_catatan_khusus" class="field-label">Catatan Tambahan</label>
-                        <textarea
-                            id="create_catatan_khusus"
-                            name="catatan_khusus"
-                            placeholder="Catatan spesifikasi pengiriman sampel bahan atau rencana jadwal ukur on-site..."
-                            class="field-textarea"
-                        >{{ old('_form_type') === 'create' ? old('catatan_khusus') : '' }}</textarea>
-                    </div>
-                </div>
+    {{-- Status Pelanggan --}}
+    <div class="field-group">
+        <label class="field-label">
+            Status Pelanggan <span class="field-required">*</span>
+        </label>
+
+        <div>
+            <label>
+                <input
+                    type="radio"
+                    id="create_status_aktif"
+                    name="status_aktif"
+                    value="aktif"
+                    {{ (old('_form_type') === 'create' ? old('status_aktif', 'aktif') : 'aktif') === 'aktif' ? 'checked' : '' }}
+                    required
+                >
+                Aktif
+            </label>
+
+            <label>
+                <input
+                    type="radio"
+                    id="create_status_nonaktif"
+                    name="status_aktif"
+                    value="non-aktif"
+                    {{ (old('_form_type') === 'create' && old('status_aktif') === 'non-aktif') ? 'checked' : '' }}
+                >
+                Nonaktif
+            </label>
+        </div>
+
+        @if(old('_form_type') === 'create')
+            @error('status_aktif')
+                <p class="field-error">{{ $message }}</p>
+            @enderror
+        @endif
+    </div>
+
+    {{-- Catatan Tambahan --}}
+    <div class="field-group">
+        <label for="create_catatan_khusus" class="field-label">
+            Catatan Tambahan
+        </label>
+
+        <textarea
+            id="create_catatan_khusus"
+            name="catatan_khusus"
+            placeholder="Catatan spesifikasi pengiriman sampel bahan atau rencana jadwal ukur on-site..."
+            class="field-textarea"
+        >{{ old('_form_type') === 'create' ? old('catatan_khusus') : '' }}</textarea>
+    </div>
+</div>
+
             </div>
 
             <div class="modal-footer">
