@@ -37,14 +37,15 @@
                 <span>Pelanggan / Instansi</span>
             </a>
 
-            <a href="{{ Route::has('katalog.index') ? route('katalog.index') : '#' }}"
-                class="sidebar-link {{ request()->routeIs('katalog.*') ? 'is-active' : '' }}">
+            <a href="{{ Route::has('katalog-produk.index') ? route('katalog-produk.index') : '#' }}"
+                class="sidebar-link {{ request()->routeIs('katalog-produk.*') ? 'is-active' : '' }}">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                         d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
                 <span>Katalog Produk</span>
             </a>
+
 
             <a href="#" class="sidebar-link">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
