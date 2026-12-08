@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\PelangganController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\KatalogProdukController;
 
 // Redirect root to dashboard (if logged in) or login
 Route::get('/', function () {
@@ -38,4 +39,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/pelanggan', [PelangganController::class, 'store'])->name('pelanggan.store');
     Route::put('/pelanggan/{pelanggan}', [PelangganController::class, 'update'])->name('pelanggan.update');
     Route::delete('/pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])->name('pelanggan.destroy');
+
+    //Katalog
+    Route::resource('katalog-produk', KatalogProdukController::class)
+    ->only(['index', 'store', 'update', 'destroy']);
 });
