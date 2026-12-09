@@ -40,7 +40,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/pelanggan/{pelanggan}', [PelangganController::class, 'update'])->name('pelanggan.update');
     Route::delete('/pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])->name('pelanggan.destroy');
 
-    //Katalog
-    Route::resource('katalog-produk', KatalogProdukController::class)
-    ->only(['index', 'store', 'update', 'destroy']);
+    // Manajemen Katalog Produk & Material
+    Route::get('/katalog-produk', [KatalogProdukController::class, 'index'])->name('katalog-produk.index');
+    Route::post('/katalog-produk/bulk-action', [KatalogProdukController::class, 'bulkAction'])->name('katalog-produk.bulk-action');
+    Route::post('/katalog-produk', [KatalogProdukController::class, 'store'])->name('katalog-produk.store');
+    Route::put('/katalog-produk/{katalog_produk}', [KatalogProdukController::class, 'update'])->name('katalog-produk.update');
+    Route::delete('/katalog-produk/{katalog_produk}', [KatalogProdukController::class, 'destroy'])->name('katalog-produk.destroy');
 });

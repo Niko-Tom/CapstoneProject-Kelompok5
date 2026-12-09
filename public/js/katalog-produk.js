@@ -1,217 +1,198 @@
-
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('katalogPageRoot');
+    const modalCreate = document.getElementById('modalCreateKatalog');
+    const modalEdit = document.getElementById('modalEditKatalog');
+    const modalDetail = document.getElementById('modalDetailKatalog');
+    const formEdit = document.getElementById('formEditKatalog');
+    const editActionInput = document.getElementById('edit_action_url');
 
-    if (!root) return;
+    const openModal = (el) => {
+        if (!el) return;
+        el.classList.add('is-open');
+        el.setAttribute('aria-hidden', 'false');
+    };
 
-    const createModal = document.getElementById('modalCreateProduk');
-    const editModal = document.getElementById('modalEditProduk');
+    const closeAllModals = () => {
+        [modalCreate, modalEdit, modalDetail].forEach((m) => {
+            if (!m) return;
+            m.classList.remove('is-open');
+            m.setAttribute('aria-hidden', 'true');
+        });
+    };
 
-    const createForm = document.getElementById('formCreateProduk');
-    const editForm = document.getElementById('formEditProduk');
+    document.getElementById('btnOpenCreateKatalog')?.addEventListener('click', () => openModal(modalCreate));
 
-    const openCreateButton = document.getElementById('btnOpenCreateProduk');
-
-    const createFoto = document.getElementById('create_foto');
-    const createPreview = document.getElementById('createFotoPreview');
-
-    const editFoto = document.getElementById('edit_foto');
-    const editPreview = document.getElementById('editFotoPreview');
-
-    // =========================================
-    // BUKA DAN TUTUP MODAL
-    // =========================================
-
-    function openModal(modal) {
-        if (!modal) return;
-
-        modal.classList.add('is-open');
-        document.body.classList.add('modal-open');
-    }
-
-    function closeModal(modal) {
-        if (!modal) return;
-
-        modal.classList.remove('is-open');
-
-        if (!document.querySelector('.modal-overlay.is-open')) {
-            document.body.classList.remove('modal-open');
-        }
-    }
-
-    // =========================================
-    // MODAL TAMBAH PRODUK
-    // =========================================
-
-    openCreateButton?.addEventListener('click', function () {
-        createForm?.reset();
-
-        if (createPreview) {
-            createPreview.src = '';
-            createPreview.hidden = true;
-        }
-
-        openModal(createModal);
+    document.querySelectorAll('.js-close-modal').forEach((btn) => {
+        btn.addEventListener('click', closeAllModals);
     });
 
-    // =========================================
-    // TUTUP MODAL
-    // =========================================
-
-    document.querySelectorAll('[data-close-modal]').forEach(button => {
-        button.addEventListener('click', function () {
-            closeModal(this.closest('.modal-overlay'));
+    [modalCreate, modalEdit, modalDetail].forEach((overlay) => {
+        overlay?.addEventListener('click', (e) => {
+            if (e.target === overlay) closeAllModals();
         });
     });
 
-    [createModal, editModal].forEach(modal => {
-        modal?.addEventListener('click', function (event) {
-            if (event.target === modal) {
-                closeModal(modal);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAllModals();
+    });
+
+    // Auto-open modal on validation error
+    const initialModal = root?.dataset.openModal;
+    if (initialModal === 'create') openModal(modalCreate);
+    if (initialModal === 'edit') openModal(modalEdit);
+
+    // Populate Edit Modal
+    document.querySelectorAll('.js-edit-katalog').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const tr = btn.closest('tr');
+            if (!tr || !formEdit) return;
+
+            formEdit.action = tr.dataset.updateUrl;
+            if (editActionInput) editActionInput.value = tr.dataset.updateUrl;
+
+            document.getElementById('edit_jenis_item').value = tr.dataset.jenis;
+            document.getElementById('edit_kategori').value = tr.dataset.kategori;
+            document.getElementById('edit_nama_produk').value = tr.dataset.nama;
+            document.getElementById('edit_kode_produk').value = tr.dataset.kode;
+            document.getElementById('edit_label_seri').value = tr.dataset.labelSeri;
+            document.getElementById('edit_badge_unggulan').value = tr.dataset.badge;
+            document.getElementById('edit_harga_mulai_dari').value = tr.dataset.harga;
+            document.getElementById('edit_min_order_pcs').value = tr.dataset.minOrder;
+            document.getElementById('edit_urutan_tampil').value = tr.dataset.urutan;
+            document.getElementById('edit_deskripsi_spesifikasi').value = tr.dataset.deskripsi;
+            document.getElementById('edit_rekomendasi_bahan').value = tr.dataset.bahan;
+            document.getElementById('edit_karakteristik_fisik').value = tr.dataset.karakteristik;
+            document.getElementById('edit_cocok_untuk').value = tr.dataset.cocok;
+            document.getElementById('edit_opsi_kustomisasi').value = tr.dataset.kustomisasi;
+            document.getElementById('edit_status_aktif').value = tr.dataset.status;
+            document.getElementById('edit_tampil_publik').checked = tr.dataset.publik === '1';
+
+            const fileInput = document.getElementById('edit_foto_produk');
+            if (fileInput) fileInput.value = '';
+
+            const preview = document.getElementById('editFotoPreview');
+            if (preview) {
+                if (tr.dataset.fotoUrl) {
+                    preview.src = tr.dataset.fotoUrl;
+                    preview.classList.remove('is-hidden');
+                } else {
+                    preview.src = '';
+                    preview.classList.add('is-hidden');
+                }
             }
+
+            openModal(modalEdit);
         });
     });
 
-    // =========================================
-    // PREVIEW FOTO
-    // =========================================
+    // Populate Detail Modal
+    document.querySelectorAll('.js-view-katalog').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const tr = btn.closest('tr');
+            if (!tr) return;
 
-    function previewFoto(input, preview) {
-        const file = input.files[0];
+            document.getElementById('detailKodeProduk').textContent = tr.dataset.kode;
+            document.getElementById('detailNamaProduk').textContent = tr.dataset.nama;
+            document.getElementById('detailKategori').textContent = tr.dataset.kategori;
+            document.getElementById('detailHarga').textContent = tr.dataset.hargaFormatted;
+            document.getElementById('detailMinOrder').textContent = `${tr.dataset.minOrder} pcs`;
+            document.getElementById('detailVisibilitas').textContent = tr.dataset.publik === '1' ? 'Publik' : 'Internal';
+            document.getElementById('detailDeskripsi').textContent = tr.dataset.deskripsi || '-';
+            document.getElementById('detailBahan').textContent = tr.dataset.bahan || '-';
+            document.getElementById('detailKarakteristik').textContent = tr.dataset.karakteristik || '-';
+            document.getElementById('detailCocok').textContent = tr.dataset.cocok || '-';
+            document.getElementById('detailKustomisasi').textContent = tr.dataset.kustomisasi || '-';
 
-        if (!file || !preview) return;
+            const badge = document.getElementById('detailBadge');
+            if (badge) {
+                if (tr.dataset.badge) {
+                    badge.textContent = tr.dataset.badge;
+                    badge.classList.remove('is-hidden');
+                } else {
+                    badge.classList.add('is-hidden');
+                }
+            }
 
-        const allowedTypes = ['image/jpeg', 'image/png'];
+            const img = document.getElementById('detailFotoImg');
+            if (img) {
+                if (tr.dataset.fotoUrl) {
+                    img.src = tr.dataset.fotoUrl;
+                    img.classList.remove('is-hidden');
+                } else {
+                    img.src = '';
+                    img.classList.add('is-hidden');
+                }
+            }
 
-        if (!allowedTypes.includes(file.type)) {
-            alert('Foto harus berformat JPG, JPEG, atau PNG.');
-            input.value = '';
-            preview.src = '';
-            preview.hidden = true;
-            return;
-        }
-
-        if (file.size > 2 * 1024 * 1024) {
-            alert('Ukuran foto maksimal 2 MB.');
-            input.value = '';
-            preview.src = '';
-            preview.hidden = true;
-            return;
-        }
-
-        const reader = new FileReader();
-
-        reader.onload = function (event) {
-            preview.src = event.target.result;
-            preview.hidden = false;
-        };
-
-        reader.readAsDataURL(file);
-    }
-
-    createFoto?.addEventListener('change', function () {
-        previewFoto(this, createPreview);
+            openModal(modalDetail);
+        });
     });
 
-    editFoto?.addEventListener('change', function () {
-        previewFoto(this, editPreview);
-    });
-
-    // =========================================
-    // EDIT PRODUK
-    // =========================================
-
-    function isiFormEdit(row, gunakanDataLama = false) {
-        if (!row || !editForm) return;
-
-        editForm.action = row.dataset.updateUrl;
-
-        const produkId = editForm.querySelector('[name="_produk_id"]');
-
-        if (produkId && !gunakanDataLama) {
-    produkId.value = row.dataset.id;
-}
-
-        // Saat validasi gagal, pertahankan input lama dari Blade.
-        if (!gunakanDataLama) {
-            document.getElementById('edit_kode_produk').value = row.dataset.kode || '';
-            document.getElementById('edit_nama_produk').value = row.dataset.nama || '';
-            document.getElementById('edit_kategori').value = row.dataset.kategori || '';
-            document.getElementById('edit_harga').value = row.dataset.harga || '';
-            document.getElementById('edit_stok').value = row.dataset.stok || '';
-            document.getElementById('edit_deskripsi').value = row.dataset.deskripsi || '';
-        }
-
-        if (editFoto) {
-            editFoto.value = '';
-        }
-
-        if (editPreview) {
-            if (row.dataset.fotoUrl) {
-                editPreview.src = row.dataset.fotoUrl;
-                editPreview.hidden = false;
+    // Image Preview on File Select
+    document.querySelectorAll('.js-image-input').forEach((input) => {
+        input.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            const preview = document.getElementById(input.dataset.preview);
+            if (!preview) return;
+            if (file) {
+                preview.src = URL.createObjectURL(file);
+                preview.classList.remove('is-hidden');
             } else {
-                editPreview.src = '';
-                editPreview.hidden = true;
-            }
-        }
-
-        openModal(editModal);
-    }
-
-    document.querySelectorAll('.js-edit-produk').forEach(button => {
-        button.addEventListener('click', function () {
-            const row = this.closest('tr');
-            isiFormEdit(row);
-        });
-    });
-
-    // =========================================
-    // KONFIRMASI HAPUS
-    // =========================================
-
-    document.querySelectorAll('.js-delete-produk').forEach(form => {
-        form.addEventListener('submit', function (event) {
-            const nama = this.dataset.nama || 'produk ini';
-
-            if (!confirm('Apakah kamu yakin ingin menghapus produk "' + nama + '"?')) {
-                event.preventDefault();
+                preview.src = '';
+                preview.classList.add('is-hidden');
             }
         });
     });
 
-    // =========================================
-    // BUKA MODAL KEMBALI JIKA VALIDASI GAGAL
-    // =========================================
+    // Delete Confirmation
+    document.querySelectorAll('.js-delete-form').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+            if (!confirm(`Hapus "${form.dataset.nama}" dari katalog?`)) {
+                e.preventDefault();
+            }
+        });
+    });
 
-    const openModalType = root.dataset.openModal;
+    // Bulk Selection
+    const selectAll = document.getElementById('selectAllKatalog');
+    const rowCheckboxes = document.querySelectorAll('.js-row-checkbox');
+    const bulkForm = document.getElementById('bulkActionForm');
+    const bulkCount = document.getElementById('bulkSelectedCount');
+    const bulkHiddenIds = document.getElementById('bulkHiddenIds');
+    const bulkActionInput = document.getElementById('bulkActionInput');
 
-    if (openModalType === 'create') {
-        openModal(createModal);
-    }
-
-    if (openModalType === 'edit') {
-        const editId = root.dataset.editId;
-
-        const row = document.querySelector(
-            '.produk-table tbody tr[data-id="' + editId + '"]'
-        );
-
-        if (row) {
-            isiFormEdit(row, true);
-        } else {
-            openModal(editModal);
+    const syncBulkBar = () => {
+        const checked = Array.from(rowCheckboxes).filter((cb) => cb.checked);
+        if (bulkCount) bulkCount.textContent = checked.length;
+        bulkForm?.classList.toggle('is-visible', checked.length > 0);
+        if (selectAll) {
+            selectAll.checked = rowCheckboxes.length > 0 && checked.length === rowCheckboxes.length;
         }
-    }
+    };
 
-    // =========================================
-    // TOMBOL ESCAPE
-    // =========================================
+    selectAll?.addEventListener('change', () => {
+        rowCheckboxes.forEach((cb) => (cb.checked = selectAll.checked));
+        syncBulkBar();
+    });
 
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') {
-            closeModal(createModal);
-            closeModal(editModal);
-        }
+    rowCheckboxes.forEach((cb) => cb.addEventListener('change', syncBulkBar));
+
+    document.getElementById('btnClearBulkSelection')?.addEventListener('click', () => {
+        if (selectAll) selectAll.checked = false;
+        rowCheckboxes.forEach((cb) => (cb.checked = false));
+        syncBulkBar();
+    });
+
+    document.querySelectorAll('.js-bulk-trigger').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const action = btn.dataset.bulkAction;
+            const ids = Array.from(rowCheckboxes).filter((cb) => cb.checked).map((cb) => cb.value);
+            if (!ids.length) return;
+            if (action === 'delete' && !confirm(`Hapus ${ids.length} item terpilih dari katalog?`)) return;
+
+            bulkActionInput.value = action;
+            bulkHiddenIds.innerHTML = ids.map((id) => `<input type="hidden" name="ids[]" value="${id}">`).join('');
+            bulkForm.submit();
+        });
     });
 });

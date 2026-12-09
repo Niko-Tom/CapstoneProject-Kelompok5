@@ -2,132 +2,151 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Produk;
+use App\Http\Requests\StoreKatalogProdukRequest;
+use App\Http\Requests\UpdateKatalogProdukRequest;
+use App\Models\KatalogProduk;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class KatalogProdukController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View
     {
-        $query = Produk::query();
+        $search = trim((string) $request->query('q', ''));
+        $jenisItem = (string) $request->query('jenis_item', '');
+        $kategori = (string) $request->query('kategori', '');
+        $status = (string) $request->query('status', '');
 
-        // Pencarian produk
-        if ($request->filled('q')) {
-            $search = $request->q;
+        $query = KatalogProduk::query()
+            ->search($search)
+            ->kategori($kategori)
+            ->urut();
 
-            $query->where(function ($q) use ($search) {
-                $q->where('kode_produk', 'like', "%{$search}%")
-                    ->orWhere('nama_produk', 'like', "%{$search}%")
-                    ->orWhere('kategori', 'like', "%{$search}%");
-            });
+        if (array_key_exists($jenisItem, KatalogProduk::JENIS_OPTIONS)) {
+            $query->where('jenis_item', $jenisItem);
         }
 
-        // Filter kategori
-        if ($request->filled('kategori')) {
-            $query->where('kategori', $request->kategori);
+        if (in_array($status, ['aktif', 'non-aktif'], true)) {
+            $query->where('status_aktif', $status);
         }
 
-        $produks = $query->latest()->paginate(10)->withQueryString();
+        $produks = $query->paginate(10)->withQueryString();
 
-        // Statistik produk
         $stats = [
-            'total' => Produk::count(),
-            'total_stok' => Produk::sum('stok'),
-            'stok_menipis' => Produk::where('stok', '<=', 5)->count(),
-            'total_kategori' => Produk::distinct('kategori')->count('kategori'),
+            'total' => KatalogProduk::count(),
+            'produk' => KatalogProduk::produk()->count(),
+            'material_kain' => KatalogProduk::materialKain()->count(),
+            'publik' => KatalogProduk::publik()->count(),
+            'aktif' => KatalogProduk::aktif()->count(),
         ];
 
-        // Daftar kategori untuk filter
-        $kategoriOptions = Produk::select('kategori')
-            ->distinct()
-            ->orderBy('kategori')
-            ->pluck('kategori');
-
-        $filters = [
-            'q' => $request->q ?? '',
-            'kategori' => $request->kategori ?? '',
-        ];
-
-        return view('katalog-produk.index', compact(
-            'produks',
-            'stats',
-            'kategoriOptions',
-            'filters'
-        ));
-    }
-
-    // Tambah produk
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'kode_produk' => 'required|string|max:255|unique:produks,kode_produk',
-            'nama_produk' => 'required|string|max:255',
-            'kategori' => 'required|string|max:255',
-            'deskripsi' => 'nullable|string',
-            'harga' => 'required|numeric|min:0',
-            'stok' => 'required|integer|min:0',
-            'foto' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-        ]);
-
-        if ($request->hasFile('foto')) {
-            $validated['foto'] = $request->file('foto')
-                ->store('produk', 'public');
-        }
-
-        Produk::create($validated);
-
-        return redirect()->route('katalog-produk.index')
-            ->with('success', 'Produk berhasil ditambahkan.');
-    }
-
-    // Edit produk
-    public function update(Request $request, Produk $katalog_produk)
-    {
-        $validated = $request->validate([
-            'kode_produk' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique('produks', 'kode_produk')
-                    ->ignore($katalog_produk->id),
+        return view('katalog-produk.index', [
+            'produks' => $produks,
+            'stats' => $stats,
+            'jenisOptions' => KatalogProduk::JENIS_OPTIONS,
+            'kategoriOptions' => KatalogProduk::KATEGORI_OPTIONS,
+            'filters' => [
+                'q' => $search,
+                'jenis_item' => $jenisItem,
+                'kategori' => $kategori,
+                'status' => $status,
             ],
-            'nama_produk' => 'required|string|max:255',
-            'kategori' => 'required|string|max:255',
-            'deskripsi' => 'nullable|string',
-            'harga' => 'required|numeric|min:0',
-            'stok' => 'required|integer|min:0',
-            'foto' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
-
-        if ($request->hasFile('foto')) {
-            $fotoLama = $katalog_produk->foto;
-
-            $validated['foto'] = $request->file('foto')
-                ->store('produk', 'public');
-
-            if ($fotoLama) {
-                Storage::disk('public')->delete($fotoLama);
-            }
-        }
-
-        $katalog_produk->update($validated);
-
-        return redirect()->route('katalog-produk.index')
-            ->with('success', 'Produk berhasil diperbarui.');
     }
 
-    // Hapus produk
-    public function destroy(Produk $katalog_produk)
+    public function store(StoreKatalogProdukRequest $request): RedirectResponse
     {
-        if ($katalog_produk->foto) {
-            Storage::disk('public')->delete($katalog_produk->foto);
+        $data = $request->validated();
+
+        if ($request->hasFile('foto_produk')) {
+            $data['foto_produk'] = $request->file('foto_produk')
+                ->store('katalog-produk', 'public');
+        } else {
+            unset($data['foto_produk']);
         }
 
+        $produk = KatalogProduk::create($data);
+
+        return redirect()
+            ->route('katalog-produk.index')
+            ->with('success', "Item katalog {$produk->nama_produk} ({$produk->kode_produk}) berhasil ditambahkan.");
+    }
+
+    public function update(UpdateKatalogProdukRequest $request, KatalogProduk $katalog_produk): RedirectResponse
+    {
+        $data = $request->validated();
+
+        if ($request->hasFile('foto_produk')) {
+            $fotoLama = $katalog_produk->foto_produk;
+
+            $data['foto_produk'] = $request->file('foto_produk')
+                ->store('katalog-produk', 'public');
+
+            $this->deleteStoredPhoto($fotoLama);
+        } else {
+            unset($data['foto_produk']);
+        }
+
+        $katalog_produk->update($data);
+
+        return redirect()
+            ->route('katalog-produk.index')
+            ->with('success', "Item katalog {$katalog_produk->nama_produk} ({$katalog_produk->kode_produk}) berhasil diperbarui.");
+    }
+
+    public function destroy(KatalogProduk $katalog_produk): RedirectResponse
+    {
+        $nama = $katalog_produk->nama_produk;
+        $kode = $katalog_produk->kode_produk;
+
+        $this->deleteStoredPhoto($katalog_produk->foto_produk);
         $katalog_produk->delete();
 
-        return redirect()->route('katalog-produk.index')
-            ->with('success', 'Produk berhasil dihapus.');
+        return redirect()
+            ->route('katalog-produk.index')
+            ->with('success', "Item katalog {$nama} ({$kode}) berhasil dihapus.");
+    }
+
+    public function bulkAction(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'in:activate,deactivate,delete'],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:katalog_produks,id'],
+        ], [
+            'ids.required' => 'Pilih minimal satu item katalog terlebih dahulu.',
+        ]);
+
+        $ids = $validated['ids'];
+        $count = count($ids);
+
+        if ($validated['action'] === 'activate') {
+            KatalogProduk::whereIn('id', $ids)->update(['status_aktif' => 'aktif']);
+            $message = "{$count} item katalog terpilih berhasil diaktifkan.";
+        } elseif ($validated['action'] === 'deactivate') {
+            KatalogProduk::whereIn('id', $ids)->update(['status_aktif' => 'non-aktif']);
+            $message = "{$count} item katalog terpilih berhasil dinonaktifkan.";
+        } else {
+            $items = KatalogProduk::whereIn('id', $ids)->get();
+            foreach ($items as $item) {
+                $this->deleteStoredPhoto($item->foto_produk);
+            }
+            KatalogProduk::whereIn('id', $ids)->delete();
+            $message = "{$count} item katalog terpilih berhasil dihapus.";
+        }
+
+        return redirect()
+            ->route('katalog-produk.index')
+            ->with('success', $message);
+    }
+
+    private function deleteStoredPhoto(?string $path): void
+    {
+        if (! empty($path) && ! Str::startsWith($path, ['http://', 'https://', '/'])) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }
