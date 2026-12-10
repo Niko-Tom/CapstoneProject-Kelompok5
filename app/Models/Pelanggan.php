@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pelanggan extends Model
 {
@@ -35,6 +36,11 @@ class Pelanggan extends Model
     protected $casts = [
         'estimasi_anggota' => 'integer',
     ];
+
+    public function pesanans(): HasMany
+    {
+        return $this->hasMany(Pesanan::class, 'pelanggan_id');
+    }
 
     public function scopeAktif(Builder $query): Builder
     {

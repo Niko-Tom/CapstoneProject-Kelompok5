@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -66,6 +67,11 @@ class KatalogProduk extends Model
                 $produk->slug = self::generateUniqueSlug($produk->nama_produk);
             }
         });
+    }
+
+    public function detailPesanans(): HasMany
+    {
+        return $this->hasMany(DetailPesanan::class, 'katalog_produk_id');
     }
 
     public function scopeProduk(Builder $query): Builder

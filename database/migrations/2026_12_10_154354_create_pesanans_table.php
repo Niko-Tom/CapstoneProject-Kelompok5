@@ -10,28 +10,41 @@ return new class extends Migration
     {
         Schema::create('pesanans', function (Blueprint $table) {
             $table->id();
-
-            // Informasi SPK
-            $table->string('nomor_spk')->unique();
-            $table->date('tanggal_spk');
-
-            // Informasi pelanggan
-            $table->string('pelanggan_instansi');
-            $table->string('pic')->nullable();
-            $table->string('lokasi_pengiriman')->nullable();
-
-            // Informasi pesanan
-            $table->date('tenggat');
-            $table->enum('status', [
-                'Menunggu Produksi',
-                'Dalam Proses Jahit',
-                'Selesai',
-                'Dikirim'
-            ])->default('Menunggu Produksi');
-
+            $table->string('kode_pesanan', 30)->unique();
+            $table->foreignId('pelanggan_id')
+                ->constrained('pelanggans')
+                ->restrictOnDelete();
+            $table->date('tanggal_pesanan');
+            $table->date('deadline_produksi');
+            $table->enum('metode_penyerahan', ['kirim_instansi', 'ambil_workshop'])
+                ->default('kirim_instansi');
+            $table->text('alamat_pengiriman')->nullable();
+            $table->enum('status_pesanan', [
+                'pending',
+                'dalam_proses',
+                'selesai',
+                'dikirim',
+                'dibatalkan',
+            ])->default('pending');
+            $table->enum('tahap_produksi', [
+                'menunggu_ukur',
+                'potong_kain',
+                'jahit_perakitan',
+                'finishing_qc',
+                'siap_kirim',
+                'terkirim',
+            ])->default('menunggu_ukur');
+            $table->unsignedTinyInteger('progres_persen')->default(0);
             $table->text('catatan')->nullable();
-
+            $table->text('catatan_revisi')->nullable();
+            $table->foreignId('created_by')
+                ->nullable()
+                ->constrained('users')
+                ->nullOnDelete();
             $table->timestamps();
+
+            $table->index(['status_pesanan', 'deadline_produksi']);
+            $table->index(['pelanggan_id', 'tanggal_pesanan']);
         });
     }
 
