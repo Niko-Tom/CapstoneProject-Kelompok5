@@ -3,9 +3,10 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KaryawanController;
-use App\Http\Controllers\PelangganController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\KatalogProdukController;
+use App\Http\Controllers\PelangganController;
+use App\Http\Controllers\PesananController;
+use Illuminate\Support\Facades\Route;
 
 // Redirect root to dashboard (if logged in) or login
 Route::get('/', function () {
@@ -46,4 +47,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/katalog-produk', [KatalogProdukController::class, 'store'])->name('katalog-produk.store');
     Route::put('/katalog-produk/{katalog_produk}', [KatalogProdukController::class, 'update'])->name('katalog-produk.update');
     Route::delete('/katalog-produk/{katalog_produk}', [KatalogProdukController::class, 'destroy'])->name('katalog-produk.destroy');
+
+    // Manajemen Data Pemesanan B2B Multi-Item
+    Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');
+    Route::get('/pesanan/export', [PesananController::class, 'export'])->name('pesanan.export');
+    Route::post('/pesanan/bulk-action', [PesananController::class, 'bulkAction'])->name('pesanan.bulk-action');
+    Route::post('/pesanan', [PesananController::class, 'store'])->name('pesanan.store');
+    Route::put('/pesanan/{pesanan}', [PesananController::class, 'update'])->name('pesanan.update');
+    Route::delete('/pesanan/{pesanan}', [PesananController::class, 'destroy'])->name('pesanan.destroy');
 });
