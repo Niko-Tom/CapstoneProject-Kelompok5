@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -11,28 +10,32 @@ return new class extends Migration
     {
         Schema::create('data_pengukurans', function (Blueprint $table) {
             $table->id();
-
             $table->foreignId('detail_pesanan_id')
                 ->constrained('detail_pesanans')
                 ->cascadeOnDelete();
 
             // Identitas pemakai
             $table->string('nama_pemakai', 150);
-            $table->enum('jenis_kelamin', ['laki_laki', 'perempuan']);
+            $table->string('nip_id', 50)->nullable();
+            $table->enum('jenis_kelamin', ['laki_laki', 'perempuan'])->default('laki_laki');
 
-            // Data ukuran tubuh dalam satuan cm
-            $table->decimal('lingkar_dada', 5, 2);
-            $table->decimal('lingkar_pinggang', 5, 2);
-            $table->decimal('lingkar_pinggul', 5, 2);
-            $table->decimal('panjang_lengan', 5, 2);
-            $table->decimal('panjang_baju', 5, 2);
+            // 5 parameter ukuran tubuh utama sesuai SRS Tabel 3.21 (satuan cm)
+            $table->decimal('lingkar_bahu', 6, 2)->nullable();
+            $table->decimal('lebar_dada', 6, 2)->nullable();
+            $table->decimal('lingkar_pinggang', 6, 2)->nullable();
+            $table->decimal('panjang_badan', 6, 2)->nullable();
+            $table->decimal('panjang_lengan', 6, 2)->nullable();
 
-            // Catatan tambahan
-            $table->text('catatan')->nullable();
+            // Klasifikasi pola & status fitting
+            $table->string('kategori_size', 40)->default('M');
+            $table->boolean('is_custom')->default(false);
+            $table->enum('status_fitting', ['lengkap', 'draf'])->default('lengkap');
+            $table->text('catatan_khusus')->nullable();
 
             $table->timestamps();
 
             $table->index(['detail_pesanan_id', 'nama_pemakai']);
+            $table->index(['jenis_kelamin', 'status_fitting', 'is_custom']);
         });
     }
 

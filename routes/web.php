@@ -26,7 +26,13 @@ Route::middleware('auth')->group(function () {
 
     // Data Pengukuran Antropometri (5 parameter fisik)
     Route::get('/pengukuran', [DataPengukuranController::class, 'index'])->name('pengukuran.index');
+    Route::get('/pengukuran/export', [DataPengukuranController::class, 'export'])->name('pengukuran.export');
+    Route::get('/pengukuran/template', [DataPengukuranController::class, 'downloadTemplate'])->name('pengukuran.template');
+    Route::post('/pengukuran/import', [DataPengukuranController::class, 'import'])->name('pengukuran.import');
+    Route::post('/pengukuran/bulk-action', [DataPengukuranController::class, 'bulkAction'])->name('pengukuran.bulk-action');
     Route::post('/pengukuran', [DataPengukuranController::class, 'store'])->name('pengukuran.store');
+    Route::put('/pengukuran/{pengukuran}', [DataPengukuranController::class, 'update'])->name('pengukuran.update');
+    Route::delete('/pengukuran/{pengukuran}', [DataPengukuranController::class, 'destroy'])->name('pengukuran.destroy');
 
     // Manajemen Data Karyawan
     Route::get('/karyawan', [KaryawanController::class, 'index'])->name('karyawan.index');

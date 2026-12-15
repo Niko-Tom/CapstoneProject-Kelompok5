@@ -48,8 +48,7 @@
             </a>
 
 
-            {{-- Data Pengukuran --}}
-            <a href="/pengukuran"
+            <a href="{{ route('pengukuran.index') }}"
                 class="sidebar-link {{ request()->routeIs('pengukuran.*') ? 'is-active' : '' }}">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
