@@ -55,13 +55,14 @@ class PesananController extends Controller
         ];
 
         $pelanggans = Pelanggan::query()
+            ->aktif()
             ->orderBy('nama_instansi')
             ->get(['id', 'kode_instansi', 'nama_instansi', 'nama_kontak_person', 'no_hp_wa', 'alamat']);
 
         $katalogProduks = KatalogProduk::query()
-            ->where('jenis_item', 'produk')
-            ->orderBy('urutan_tampil')
-            ->orderBy('nama_produk')
+            ->produk()
+            ->aktif()
+            ->urut()
             ->get(['id', 'kode_produk', 'nama_produk', 'kategori', 'rekomendasi_bahan', 'harga_mulai_dari', 'min_order_pcs']);
 
         return view('pesanan.index', [

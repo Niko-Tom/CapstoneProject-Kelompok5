@@ -18,7 +18,11 @@ class StorePesananRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'pelanggan_id' => ['required', 'integer', 'exists:pelanggans,id'],
+            'pelanggan_id' => [
+                'required',
+                'integer',
+                Rule::exists('pelanggans', 'id')->where('status_aktif', 'aktif'),
+            ],
             'tanggal_pesanan' => ['required', 'date'],
             'deadline_produksi' => ['required', 'date', 'after_or_equal:tanggal_pesanan'],
             'metode_penyerahan' => ['required', Rule::in(array_keys(Pesanan::METODE_PENYERAHAN_OPTIONS))],
@@ -27,7 +31,13 @@ class StorePesananRequest extends FormRequest
             'catatan' => ['nullable', 'string', 'max:2000'],
 
             'items' => ['required', 'array', 'min:1'],
-            'items.*.katalog_produk_id' => ['required', 'integer', 'exists:katalog_produks,id'],
+            'items.*.katalog_produk_id' => [
+                'required',
+                'integer',
+                Rule::exists('katalog_produks', 'id')
+                    ->where('status_aktif', 'aktif')
+                    ->where('jenis_item', 'produk'),
+            ],
             'items.*.nama_item' => ['required', 'string', 'max:150'],
             'items.*.bahan_kain' => ['nullable', 'string', 'max:120'],
             'items.*.kategori_jahit' => ['nullable', 'string', 'max:80'],

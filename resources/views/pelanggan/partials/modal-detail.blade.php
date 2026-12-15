@@ -29,13 +29,13 @@
             <div class="detail-kpi-row">
                 <div class="detail-kpi-box">
                     <p class="detail-kpi-label">Total Pesanan</p>
-                    <p class="detail-kpi-val">0 Pesanan</p>
+                    <p class="detail-kpi-val" id="detailTotalPesanan">0 Pesanan</p>
                     <p class="detail-kpi-sub">Terhubung modul Pesanan</p>
                 </div>
                 <div class="detail-kpi-box">
                     <p class="detail-kpi-label">Total Produksi</p>
-                    <p class="detail-kpi-val">0 Pcs</p>
-                    <p class="detail-kpi-sub">Akumulasi lulus QC</p>
+                    <p class="detail-kpi-val" id="detailTotalProduksi">0 Pcs</p>
+                    <p class="detail-kpi-sub">Akumulasi kuantitas pesanan</p>
                 </div>
                 <div class="detail-kpi-box">
                     <p class="detail-kpi-label">Estimasi Pegawai</p>
@@ -105,10 +105,12 @@
             <div>
                 <h3 class="form-section-title">
                     <span>Riwayat Pesanan Instansi</span>
-                    <span class="form-section-sub">Otomatis terisi dari modul Pesanan</span>
+                    <span class="form-section-sub">Tersinkronisasi langsung dari modul Pesanan</span>
                 </h3>
-                <div class="empty-state">
-                    Belum ada riwayat pesanan tercatat untuk instansi ini.
+                <div id="detailOrdersContainer">
+                    <div class="empty-state">
+                        Belum ada riwayat pesanan tercatat untuk instansi ini.
+                    </div>
                 </div>
             </div>
         </div>
@@ -116,6 +118,7 @@
         <div class="modal-footer">
             <span class="modal-footer-note">Data profil instansi tersimpan pada direktori pelanggan CV Prasty Mandiri</span>
             <div class="modal-footer-actions">
+                <a href="{{ route('pesanan.index') }}" id="btnViewPelangganOrders" class="btn btn-outline">Lihat di Modul Pesanan</a>
                 <button type="button" class="btn btn-outline" data-close-modal="modalDetailPelanggan">Tutup</button>
             </div>
         </div>

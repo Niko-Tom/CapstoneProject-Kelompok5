@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const openCreateBtn = document.getElementById('btnOpenCreatePelanggan');
     const editForm = document.getElementById('formEditPelanggan');
     const checkDupUrl = pageRoot ? pageRoot.getAttribute('data-check-duplicate-url') : '';
+    const pesananBaseUrl = pageRoot ? pageRoot.getAttribute('data-pesanan-url') : '';
 
     let activeDetailDataset = null;
 
@@ -99,6 +100,76 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ===== Isi & Buka Modal Detail Profil =====
+    function renderDetailOrders(orders) {
+        const container = document.getElementById('detailOrdersContainer');
+        if (!container) return;
+
+        container.innerHTML = '';
+
+        if (!Array.isArray(orders) || orders.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.textContent = 'Belum ada riwayat pesanan tercatat untuk instansi ini.';
+            container.appendChild(empty);
+            return;
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = 'detail-orders-wrap';
+
+        const table = document.createElement('table');
+        table.className = 'detail-orders-table';
+
+        const thead = document.createElement('thead');
+        const headRow = document.createElement('tr');
+        ['Kode SPK', 'Rincian Busana', 'Total Qty', 'Tenggat', 'Status'].forEach(function (label) {
+            const th = document.createElement('th');
+            th.textContent = label;
+            headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        orders.forEach(function (ord) {
+            const tr = document.createElement('tr');
+
+            const tdKode = document.createElement('td');
+            const link = document.createElement('a');
+            link.className = 'detail-order-link';
+            link.href = ord.url || pesananBaseUrl || '#';
+            link.textContent = ord.kode || '-';
+            tdKode.appendChild(link);
+            tr.appendChild(tdKode);
+
+            const tdItems = document.createElement('td');
+            tdItems.textContent = ord.items || '-';
+            tr.appendChild(tdItems);
+
+            const tdQty = document.createElement('td');
+            tdQty.className = 'detail-order-qty';
+            tdQty.textContent = Number(ord.qty || 0).toLocaleString('id-ID') + ' Pcs';
+            tr.appendChild(tdQty);
+
+            const tdDeadline = document.createElement('td');
+            tdDeadline.textContent = ord.deadline || '-';
+            tr.appendChild(tdDeadline);
+
+            const tdStatus = document.createElement('td');
+            const pill = document.createElement('span');
+            const statusKey = ord.status || 'pending';
+            pill.className = 'detail-order-status detail-order-status--' + statusKey;
+            pill.textContent = ord.status_label || statusKey;
+            tdStatus.appendChild(pill);
+            tr.appendChild(tdStatus);
+
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        container.appendChild(wrap);
+    }
+
     function fillAndOpenDetailModal(d) {
         if (!detailModal || !d) return;
         activeDetailDataset = d;
@@ -107,6 +178,10 @@ document.addEventListener('DOMContentLoaded', function () {
             const el = document.getElementById(id);
             if (el) el.textContent = val && String(val).trim() !== '' ? val : '-';
         };
+
+        const totalPesanan = parseInt(d.totalPesanan || '0', 10) || 0;
+        const totalProduksi = parseInt(d.totalProduksi || '0', 10) || 0;
+        const estimasiAnggota = parseInt(d.anggota || '0', 10) || 0;
 
         setText('detailKode', d.kode);
         setText('detailKategori', d.kategori);
@@ -120,11 +195,26 @@ document.addEventListener('DOMContentLoaded', function () {
         setText('detailJabatan', d.jabatan);
         setText('detailHp', d.hp);
         setText('detailEmail', d.email);
-        setText('detailAnggota', (d.anggota || '0') + ' Orang');
+        setText('detailTotalPesanan', totalPesanan.toLocaleString('id-ID') + ' Pesanan');
+        setText('detailTotalProduksi', totalProduksi.toLocaleString('id-ID') + ' Pcs');
+        setText('detailAnggota', estimasiAnggota.toLocaleString('id-ID') + ' Orang');
         setText('detailStatusVal', d.status === 'aktif' ? 'Aktif' : 'Non-Aktif');
         setText('detailCatatan', d.catatan && d.catatan.trim() !== ''
             ? d.catatan
             : 'Belum ada catatan khusus pengiriman atau fakturisasi.');
+
+        const viewOrdersBtn = document.getElementById('btnViewPelangganOrders');
+        if (viewOrdersBtn && pesananBaseUrl) {
+            viewOrdersBtn.href = pesananBaseUrl + '?q=' + encodeURIComponent(d.nama || '');
+        }
+
+        let parsedOrders = [];
+        try {
+            parsedOrders = d.orders ? JSON.parse(d.orders) : [];
+        } catch (err) {
+            parsedOrders = [];
+        }
+        renderDetailOrders(parsedOrders);
 
         openModal(detailModal);
     }
