@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DataPengukuranController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KatalogProdukController;
 use App\Http\Controllers\PelangganController;
@@ -22,6 +23,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Data Pengukuran Antropometri (5 parameter fisik)
+    Route::get('/pengukuran', [DataPengukuranController::class, 'index'])->name('pengukuran.index');
+    Route::post('/pengukuran', [DataPengukuranController::class, 'store'])->name('pengukuran.store');
 
     // Manajemen Data Karyawan
     Route::get('/karyawan', [KaryawanController::class, 'index'])->name('karyawan.index');
