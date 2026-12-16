@@ -116,4 +116,51 @@ class DetailPesanan extends Model
     {
         return $this->hasMany(DataPengukuran::class, 'detail_pesanan_id');
     }
+
+    public function targetProduksis(): HasMany
+    {
+        return $this->hasMany(TargetProduksi::class, 'detail_pesanan_id');
+    }
+
+    public function getTotalDiproduksiPcsAttribute(): int
+    {
+        if ($this->relationLoaded('targetProduksis')) {
+            return (int) $this->targetProduksis
+                ->where('status_target', '!=', 'dibatalkan')
+                ->sum(fn ($tp) => (int) $tp->realisasi_target_pcs + (int) $tp->pcs_tambahan_lembur);
+        }
+
+        return (int) $this->targetProduksis()
+            ->where('status_target', '!=', 'dibatalkan')
+            ->selectRaw('COALESCE(SUM(realisasi_target_pcs + pcs_tambahan_lembur), 0) as total')
+            ->value('total');
+    }
+
+    public function getSisaKuotaPcsAttribute(): int
+    {
+        return max(0, (int) $this->jumlah_pesanan - $this->total_diproduksi_pcs);
+    }
+
+    /**
+     * Hitung sisa kuota per divisi/bagian kerja (Cutting, Penjahit, Bordir, Finishing, Tukang Press).
+     *
+     * @return array<string, int>
+     */
+    public function sisaKuotaPerBagian(): array
+    {
+        $kuota = (int) $this->jumlah_pesanan;
+        $records = $this->relationLoaded('targetProduksis')
+            ? $this->targetProduksis->where('status_target', '!=', 'dibatalkan')
+            : $this->targetProduksis()->with('karyawan')->where('status_target', '!=', 'dibatalkan')->get();
+
+        $result = [];
+        foreach (array_keys(Karyawan::BAGIAN_OPTIONS) as $bagian) {
+            $terpakai = (int) $records
+                ->filter(fn ($tp) => $tp->karyawan?->bagian === $bagian)
+                ->sum(fn ($tp) => (int) $tp->realisasi_target_pcs + (int) $tp->pcs_tambahan_lembur);
+            $result[$bagian] = max(0, $kuota - $terpakai);
+        }
+
+        return $result;
+    }
 }

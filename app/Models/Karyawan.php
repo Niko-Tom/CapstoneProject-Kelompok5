@@ -74,10 +74,9 @@ class Karyawan extends Model
 
         return 'KRY-' . str_pad((string) ($maxNumber + 1), 3, '0', STR_PAD_LEFT);
     }
-    
-   
+
     public function targetProduksis(): HasMany
     {
-    return $this->hasMany(TargetProduksi::class, 'karyawan_id');
+        return $this->hasMany(TargetProduksi::class, 'karyawan_id');
     }
 }
