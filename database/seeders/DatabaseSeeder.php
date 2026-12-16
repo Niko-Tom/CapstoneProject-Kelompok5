@@ -43,6 +43,7 @@ class DatabaseSeeder extends Seeder
             PelangganSeeder::class,
             KatalogProdukSeeder::class,
             PesananSeeder::class,
+            DataPengukuranSeeder::class,
         ]);
     }
 }

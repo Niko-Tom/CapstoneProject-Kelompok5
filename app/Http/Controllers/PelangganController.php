@@ -20,6 +20,7 @@ class PelangganController extends Controller
         $status = (string) $request->query('status', '');
 
         $query = Pelanggan::query()
+            ->with(['pesanans' => fn ($q) => $q->with('detailPesanans')->latest('tanggal_pesanan')->latest('id')])
             ->search($search)
             ->kategori($kategori)
             ->orderBy('kode_instansi');
@@ -107,6 +108,14 @@ class PelangganController extends Controller
     {
         $nama = $pelanggan->nama_instansi;
         $kode = $pelanggan->kode_instansi;
+
+        $orderCount = $pelanggan->pesanans()->count();
+        if ($orderCount > 0) {
+            return redirect()
+                ->route('pelanggan.index')
+                ->with('error', "Instansi {$nama} ({$kode}) tidak dapat dihapus karena masih memiliki {$orderCount} pesanan tercatat. Nonaktifkan status instansi jika sudah tidak aktif bermitra.");
+        }
+
         $pelanggan->delete();
 
         return redirect()
@@ -134,8 +143,26 @@ class PelangganController extends Controller
             Pelanggan::whereIn('id', $ids)->update(['status_aktif' => 'non-aktif']);
             $message = "{$count} instansi terpilih berhasil dinonaktifkan.";
         } else {
-            Pelanggan::whereIn('id', $ids)->delete();
-            $message = "{$count} instansi terpilih berhasil dihapus.";
+            $protectedIds = Pelanggan::whereIn('id', $ids)
+                ->whereHas('pesanans')
+                ->pluck('id')
+                ->all();
+
+            $deletableIds = array_values(array_diff($ids, $protectedIds));
+
+            if (count($deletableIds) === 0) {
+                return redirect()
+                    ->route('pelanggan.index')
+                    ->with('error', 'Instansi terpilih tidak dapat dihapus karena seluruhnya masih memiliki riwayat pesanan tercatat.');
+            }
+
+            Pelanggan::whereIn('id', $deletableIds)->delete();
+            $deletedCount = count($deletableIds);
+            $protectedCount = count($protectedIds);
+
+            $message = $protectedCount > 0
+                ? "{$deletedCount} instansi berhasil dihapus, sedangkan {$protectedCount} instansi dilewati karena masih memiliki riwayat pesanan."
+                : "{$deletedCount} instansi terpilih berhasil dihapus.";
         }
 
         return redirect()

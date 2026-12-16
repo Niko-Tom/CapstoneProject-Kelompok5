@@ -12,6 +12,7 @@
     id="pelangganPageRoot"
     data-open-modal="{{ $errors->any() ? old('_form_type', 'create') : '' }}"
     data-check-duplicate-url="{{ route('pelanggan.check-duplicate') }}"
+    data-pesanan-url="{{ route('pesanan.index') }}"
 >
     <!-- Header Halaman -->
     <header class="page-header">
@@ -200,6 +201,27 @@
                                 'Lainnya' => 'cat-badge--lainnya',
                                 default => 'cat-badge--dinas',
                             };
+                            $totalPesanan = $pelanggan->pesanans->count();
+                            $totalProduksiPcs = $pelanggan->pesanans
+                                ->where('status_pesanan', '!=', 'dibatalkan')
+                                ->sum(fn ($ord) => $ord->total_qty);
+                            $ordersPayload = $pelanggan->pesanans->map(function ($ord) {
+                                $itemsLabel = $ord->detailPesanans->pluck('nama_item')->filter()->take(2)->implode(', ');
+                                if ($ord->detailPesanans->count() > 2) {
+                                    $itemsLabel .= ' (+' . ($ord->detailPesanans->count() - 2) . ' lainnya)';
+                                }
+
+                                return [
+                                    'kode' => $ord->kode_pesanan,
+                                    'tanggal' => $ord->tanggal_pesanan ? $ord->tanggal_pesanan->format('d M Y') : '-',
+                                    'deadline' => $ord->deadline_produksi ? $ord->deadline_produksi->format('d M Y') : '-',
+                                    'items' => $itemsLabel !== '' ? $itemsLabel : '-',
+                                    'qty' => $ord->total_qty,
+                                    'status' => $ord->status_pesanan,
+                                    'status_label' => $ord->status_label,
+                                    'url' => route('pesanan.index', ['q' => $ord->kode_pesanan]),
+                                ];
+                            })->values()->all();
                         @endphp
                         <tr
                             data-id="{{ $pelanggan->id }}"
@@ -217,6 +239,9 @@
                             data-status="{{ $pelanggan->status_aktif }}"
                             data-catatan="{{ $pelanggan->catatan_khusus ?? '' }}"
                             data-update-url="{{ route('pelanggan.update', $pelanggan) }}"
+                            data-total-pesanan="{{ $totalPesanan }}"
+                            data-total-produksi="{{ $totalProduksiPcs }}"
+                            data-orders='@json($ordersPayload)'
                         >
                             <td class="col-check">
                                 <input type="checkbox" class="js-row-checkbox" value="{{ $pelanggan->id }}" aria-label="Pilih {{ $pelanggan->nama_instansi }}">

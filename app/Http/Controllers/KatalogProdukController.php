@@ -102,6 +102,13 @@ class KatalogProdukController extends Controller
         $nama = $katalog_produk->nama_produk;
         $kode = $katalog_produk->kode_produk;
 
+        $usageCount = $katalog_produk->detailPesanans()->count();
+        if ($usageCount > 0) {
+            return redirect()
+                ->route('katalog-produk.index')
+                ->with('error', "Item katalog {$nama} ({$kode}) tidak dapat dihapus karena masih digunakan pada {$usageCount} rincian pesanan. Nonaktifkan status item jika tidak lagi ditawarkan.");
+        }
+
         $this->deleteStoredPhoto($katalog_produk->foto_produk);
         $katalog_produk->delete();
 
@@ -130,12 +137,31 @@ class KatalogProdukController extends Controller
             KatalogProduk::whereIn('id', $ids)->update(['status_aktif' => 'non-aktif']);
             $message = "{$count} item katalog terpilih berhasil dinonaktifkan.";
         } else {
-            $items = KatalogProduk::whereIn('id', $ids)->get();
+            $protectedIds = KatalogProduk::whereIn('id', $ids)
+                ->whereHas('detailPesanans')
+                ->pluck('id')
+                ->all();
+
+            $deletableIds = array_values(array_diff($ids, $protectedIds));
+
+            if (count($deletableIds) === 0) {
+                return redirect()
+                    ->route('katalog-produk.index')
+                    ->with('error', 'Item katalog terpilih tidak dapat dihapus karena seluruhnya masih digunakan pada rincian pesanan.');
+            }
+
+            $items = KatalogProduk::whereIn('id', $deletableIds)->get();
             foreach ($items as $item) {
                 $this->deleteStoredPhoto($item->foto_produk);
             }
-            KatalogProduk::whereIn('id', $ids)->delete();
-            $message = "{$count} item katalog terpilih berhasil dihapus.";
+            KatalogProduk::whereIn('id', $deletableIds)->delete();
+
+            $deletedCount = count($deletableIds);
+            $protectedCount = count($protectedIds);
+
+            $message = $protectedCount > 0
+                ? "{$deletedCount} item katalog berhasil dihapus, sedangkan {$protectedCount} item dilewati karena masih digunakan pada pesanan."
+                : "{$deletedCount} item katalog terpilih berhasil dihapus.";
         }
 
         return redirect()

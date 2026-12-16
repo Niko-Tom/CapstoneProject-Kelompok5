@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DetailPesanan extends Model
 {
@@ -109,5 +110,10 @@ class DetailPesanan extends Model
     public function getTarifBonusFormattedAttribute(): string
     {
         return 'Rp ' . number_format((float) $this->tarif_bonus_lembur, 0, ',', '.');
+    }
+
+    public function dataPengukurans(): HasMany
+    {
+        return $this->hasMany(DataPengukuran::class, 'detail_pesanan_id');
     }
 }
