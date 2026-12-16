@@ -7,6 +7,7 @@ use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KatalogProdukController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PesananController;
+use App\Http\Controllers\TargetProduksiController;
 use Illuminate\Support\Facades\Route;
 
 // Redirect root to dashboard (if logged in) or login
@@ -66,4 +67,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/pesanan', [PesananController::class, 'store'])->name('pesanan.store');
     Route::put('/pesanan/{pesanan}', [PesananController::class, 'update'])->name('pesanan.update');
     Route::delete('/pesanan/{pesanan}', [PesananController::class, 'destroy'])->name('pesanan.destroy');
+
+    // Manajemen Target & Hasil Produksi Harian
+    Route::get('/produksi', [TargetProduksiController::class, 'index'])->name('target-produksi.index');
+    Route::get('/produksi/export', [TargetProduksiController::class, 'export'])->name('target-produksi.export');
+    Route::post('/produksi/bulk-action', [TargetProduksiController::class, 'bulkAction'])->name('target-produksi.bulk-action');
+    Route::post('/produksi', [TargetProduksiController::class, 'store'])->name('target-produksi.store');
+    Route::put('/produksi/{targetProduksi}', [TargetProduksiController::class, 'update'])->name('target-produksi.update');
+    Route::delete('/produksi/{targetProduksi}', [TargetProduksiController::class, 'destroy'])->name('target-produksi.destroy');
 });

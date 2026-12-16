@@ -1,0 +1,533 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\DetailPesanan;
+use App\Models\Karyawan;
+use App\Models\KatalogProduk;
+use App\Models\Pelanggan;
+use App\Models\Pesanan;
+use App\Models\TargetProduksi;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TargetProduksiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+    private Karyawan $karyawanAktif;
+    private Karyawan $karyawanNonAktif;
+    private Pelanggan $pelanggan;
+    private KatalogProduk $produk;
+    private Pesanan $pesananAktif;
+    private DetailPesanan $detailPertama;
+    private DetailPesanan $detailKedua;
+    private DetailPesanan $detailDibatalkan;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->admin = User::factory()->create([
+            'username' => 'admin_produksi',
+            'name' => 'Admin Produksi',
+            'email' => 'admin.produksi@prastymandiri.com',
+            'role' => 'admin',
+        ]);
+
+        $this->karyawanAktif = Karyawan::create([
+            'nomor_identitas' => 'KRY-001',
+            'nama_lengkap' => 'Ahmad Fauzi',
+            'no_hp' => '081234567890',
+            'bagian' => 'Penjahit',
+            'status' => 'aktif',
+            'tanggal_masuk' => '2025-01-10',
+        ]);
+
+        $this->karyawanNonAktif = Karyawan::create([
+            'nomor_identitas' => 'KRY-002',
+            'nama_lengkap' => 'Budi Nonaktif',
+            'no_hp' => '081234567891',
+            'bagian' => 'Penjahit',
+            'status' => 'non-aktif',
+            'tanggal_masuk' => '2025-02-01',
+        ]);
+
+        $this->pelanggan = Pelanggan::create([
+            'kode_instansi' => 'INST-001',
+            'nama_instansi' => 'Dinas Perhubungan Prov. DIY',
+            'kategori' => 'Dinas / Pemda',
+            'wilayah' => 'Yogyakarta',
+            'alamat' => 'Jl. Babarsari No. 30, Sleman',
+            'nama_kontak_person' => 'Bpk. Hendra Gunawan',
+            'no_hp_wa' => '081234567892',
+            'email' => 'dishub@diy.go.id',
+            'estimasi_anggota' => 80,
+            'status_aktif' => 'aktif',
+        ]);
+
+        $this->produk = KatalogProduk::create([
+            'kode_produk' => 'PRD-001',
+            'nama_produk' => 'Kemeja PDH Pria',
+            'jenis_item' => 'produk',
+            'kategori' => 'Kemeja & Seragam Kerja',
+            'deskripsi_spesifikasi' => 'Kemeja seragam dinas bahan tropical',
+            'harga_mulai_dari' => 145000,
+            'min_order_pcs' => 12,
+            'status_aktif' => 'aktif',
+            'tampil_publik' => true,
+            'urutan_tampil' => 1,
+        ]);
+
+        $this->pesananAktif = Pesanan::create([
+            'kode_pesanan' => 'SPK-2026-0101',
+            'pelanggan_id' => $this->pelanggan->id,
+            'tanggal_pesanan' => '2026-12-10',
+            'deadline_produksi' => '2026-12-30',
+            'metode_penyerahan' => 'kirim_instansi',
+            'status_pesanan' => 'dalam_proses',
+            'tahap_produksi' => 'jahit_perakitan',
+            'progres_persen' => 45,
+        ]);
+
+        $this->detailPertama = DetailPesanan::create([
+            'pesanan_id' => $this->pesananAktif->id,
+            'katalog_produk_id' => $this->produk->id,
+            'nama_item' => 'Kemeja PDH Katun Balai Kota',
+            'metode_ukur' => 'ukur_individu',
+            'jumlah_pesanan' => 40,
+            'tarif_borongan_pokok' => 28000,
+            'tarif_bonus_lembur' => 4000,
+        ]);
+
+        $this->detailKedua = DetailPesanan::create([
+            'pesanan_id' => $this->pesananAktif->id,
+            'katalog_produk_id' => $this->produk->id,
+            'nama_item' => 'Celana Drill Kemendag',
+            'metode_ukur' => 'ukur_individu',
+            'jumlah_pesanan' => 30,
+            'tarif_borongan_pokok' => 22000,
+            'tarif_bonus_lembur' => 3500,
+        ]);
+
+        $pesananBatal = Pesanan::create([
+            'kode_pesanan' => 'SPK-2026-0102',
+            'pelanggan_id' => $this->pelanggan->id,
+            'tanggal_pesanan' => '2026-12-10',
+            'deadline_produksi' => '2026-12-30',
+            'metode_penyerahan' => 'ambil_workshop',
+            'status_pesanan' => 'dibatalkan',
+            'tahap_produksi' => 'menunggu_ukur',
+            'progres_persen' => 0,
+        ]);
+
+        $this->detailDibatalkan = DetailPesanan::create([
+            'pesanan_id' => $pesananBatal->id,
+            'katalog_produk_id' => $this->produk->id,
+            'nama_item' => 'Item Dibatalkan',
+            'metode_ukur' => 'ukur_individu',
+            'jumlah_pesanan' => 20,
+            'tarif_borongan_pokok' => 25000,
+            'tarif_bonus_lembur' => 4000,
+        ]);
+    }
+
+    public function test_guest_cannot_access_target_produksi_routes(): void
+    {
+        $target = TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $this->detailPertama->id,
+            'tanggal_produksi' => '2026-12-16',
+            'target_pcs' => 25,
+            'realisasi_target_pcs' => 0,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        $this->get(route('target-produksi.index'))->assertRedirect(route('login'));
+        $this->get(route('target-produksi.export'))->assertRedirect(route('login'));
+        $this->post(route('target-produksi.store'), [])->assertRedirect(route('login'));
+        $this->post(route('target-produksi.bulk-action'), [])->assertRedirect(route('login'));
+        $this->put(route('target-produksi.update', $target), [])->assertRedirect(route('login'));
+        $this->delete(route('target-produksi.destroy', $target))->assertRedirect(route('login'));
+    }
+
+    public function test_admin_can_view_and_filter_target_produksi_by_date_spk_and_status(): void
+    {
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
+
+        $todayTarget = TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $this->detailPertama->id,
+            'tanggal_produksi' => $today,
+            'target_pcs' => 25,
+            'realisasi_target_pcs' => 25,
+            'pcs_tambahan_lembur' => 5,
+            'catatan' => 'Batch hari ini melebihi target',
+        ]);
+
+        $yesterdayTarget = TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $this->detailKedua->id,
+            'tanggal_produksi' => $yesterday,
+            'target_pcs' => 20,
+            'realisasi_target_pcs' => 15,
+            'pcs_tambahan_lembur' => 0,
+            'catatan' => 'Batch kemarin kurang target',
+        ]);
+
+        // Default index menampilkan tanggal hari ini
+        $this->actingAs($this->admin)
+            ->get(route('target-produksi.index'))
+            ->assertOk()
+            ->assertSee($todayTarget->kode_produksi)
+            ->assertDontSee($yesterdayTarget->kode_produksi);
+
+        // Filter tanggal=all menampilkan kedua tanggal
+        $this->actingAs($this->admin)
+            ->get(route('target-produksi.index', ['tanggal' => 'all']))
+            ->assertOk()
+            ->assertSee($todayTarget->kode_produksi)
+            ->assertSee($yesterdayTarget->kode_produksi);
+
+        // Filter status & SPK
+        $this->actingAs($this->admin)
+            ->get(route('target-produksi.index', [
+                'tanggal' => 'all',
+                'pesanan_id' => $this->pesananAktif->id,
+                'status' => 'melebihi_target',
+                'q' => 'Ahmad',
+            ]))
+            ->assertOk()
+            ->assertSee($todayTarget->kode_produksi)
+            ->assertDontSee($yesterdayTarget->kode_produksi);
+    }
+
+    public function test_admin_can_create_daily_target_with_auto_code_status_and_bonus_formula(): void
+    {
+        // 1) Penetapan target pagi (belum ada hasil realisasi -> berjalan)
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 25,
+                'realisasi_target_pcs' => 0,
+                'pcs_tambahan_lembur' => 0,
+                'catatan' => 'Target shift pagi',
+            ])
+            ->assertRedirect(route('target-produksi.index', ['tanggal' => '2026-12-16']))
+            ->assertSessionHas('success');
+
+        $record1 = TargetProduksi::where('detail_pesanan_id', $this->detailPertama->id)->firstOrFail();
+        $this->assertSame('PRD-20261216-001', $record1->kode_produksi);
+        $this->assertSame('berjalan', $record1->status_target);
+        $this->assertSame(0, $record1->total_hasil_pcs);
+
+        // 2) Karyawan sama bisa ditetapkan target pada SPK item kedua di hari yang sama (dengan lembur -> melebihi_target)
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailKedua->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 20,
+                'realisasi_target_pcs' => 20,
+                'pcs_tambahan_lembur' => 5,
+                'catatan' => 'Lembur selesai rapi',
+            ])
+            ->assertRedirect(route('target-produksi.index', ['tanggal' => '2026-12-16']))
+            ->assertSessionHas('success');
+
+        $record2 = TargetProduksi::with('detailPesanan')
+            ->where('detail_pesanan_id', $this->detailKedua->id)
+            ->firstOrFail();
+
+        $this->assertSame('PRD-20261216-002', $record2->kode_produksi);
+        $this->assertSame('melebihi_target', $record2->status_target);
+        $this->assertSame(25, $record2->total_hasil_pcs);
+        // Rumus SRS Subbab 3.4.2: gaji_pokok = 20 * 22.000 = 440.000; bonus = 5 * 3.500 = 17.500
+        $this->assertSame(440000.0, $record2->estimasi_gaji_pokok);
+        $this->assertSame(17500.0, $record2->estimasi_bonus_lembur);
+        $this->assertSame(457500.0, $record2->estimasi_total_upah);
+    }
+
+    public function test_non_aktif_karyawan_is_automatically_rejected_on_target_assignment(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanNonAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 25,
+                'realisasi_target_pcs' => 0,
+                'pcs_tambahan_lembur' => 0,
+            ])
+            ->assertSessionHasErrors(['karyawan_id']);
+
+        $this->assertDatabaseCount('target_produksis', 0);
+    }
+
+    public function test_cancelled_order_duplicate_and_quota_overflow_are_rejected(): void
+    {
+        // 1) Pesanan dibatalkan ditolak
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailDibatalkan->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 15,
+                'realisasi_target_pcs' => 0,
+                'pcs_tambahan_lembur' => 0,
+            ])
+            ->assertSessionHasErrors(['detail_pesanan_id']);
+
+        // 2) Total hasil melebihi sisa kuota item pesanan (kuota 40 pcs, input 35 + 10 = 45 pcs) ditolak
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 35,
+                'realisasi_target_pcs' => 35,
+                'pcs_tambahan_lembur' => 10,
+            ])
+            ->assertSessionHasErrors(['realisasi_target_pcs']);
+
+        // 3) Input valid pertama (30 pcs dari kuota 40 pcs -> sisa 10 pcs)
+        TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $this->detailPertama->id,
+            'tanggal_produksi' => '2026-12-16',
+            'target_pcs' => 30,
+            'realisasi_target_pcs' => 30,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        // 4) Duplikasi (karyawan + detail_pesanan + tanggal sama) ditolak
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 5,
+                'realisasi_target_pcs' => 5,
+                'pcs_tambahan_lembur' => 0,
+            ])
+            ->assertSessionHasErrors(['karyawan_id']);
+
+        // 5) Hari berikutnya input 12 pcs saat sisa kuota tinggal 10 pcs -> ditolak
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-17',
+                'target_pcs' => 12,
+                'realisasi_target_pcs' => 12,
+                'pcs_tambahan_lembur' => 0,
+            ])
+            ->assertSessionHasErrors(['realisasi_target_pcs']);
+
+        $this->assertDatabaseCount('target_produksis', 1);
+    }
+
+    public function test_admin_can_update_cancel_and_delete_target_produksi(): void
+    {
+        $record = TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $this->detailPertama->id,
+            'tanggal_produksi' => '2026-12-16',
+            'target_pcs' => 25,
+            'realisasi_target_pcs' => 0,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        // Update realisasi normal = 25 -> otomatis jadi 'tercapai'
+        $this->actingAs($this->admin)
+            ->put(route('target-produksi.update', $record), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 25,
+                'realisasi_target_pcs' => 25,
+                'pcs_tambahan_lembur' => 0,
+                'status_target' => 'auto',
+                'catatan' => 'Selesai tepat target',
+            ])
+            ->assertRedirect(route('target-produksi.index', ['tanggal' => '2026-12-16']))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('target_produksis', [
+            'id' => $record->id,
+            'realisasi_target_pcs' => 25,
+            'status_target' => 'tercapai',
+        ]);
+
+        // Ubah status menjadi dibatalkan
+        $this->actingAs($this->admin)
+            ->put(route('target-produksi.update', $record), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 25,
+                'realisasi_target_pcs' => 0,
+                'pcs_tambahan_lembur' => 0,
+                'status_target' => 'dibatalkan',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('target_produksis', [
+            'id' => $record->id,
+            'status_target' => 'dibatalkan',
+        ]);
+
+        // Hapus catatan
+        $this->actingAs($this->admin)
+            ->delete(route('target-produksi.destroy', $record))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('target_produksis', ['id' => $record->id]);
+    }
+
+    public function test_admin_can_run_bulk_actions_and_export_csv(): void
+    {
+        $r1 = TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $this->detailPertama->id,
+            'tanggal_produksi' => '2026-12-16',
+            'target_pcs' => 25,
+            'realisasi_target_pcs' => 25,
+            'pcs_tambahan_lembur' => 5,
+        ]);
+
+        $r2 = TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $this->detailKedua->id,
+            'tanggal_produksi' => '2026-12-16',
+            'target_pcs' => 20,
+            'realisasi_target_pcs' => 18,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        // Export CSV
+        $exportRes = $this->actingAs($this->admin)
+            ->get(route('target-produksi.export', ['tanggal' => '2026-12-16']));
+
+        $exportRes->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $csv = $exportRes->streamedContent();
+        $this->assertStringContainsString($r1->kode_produksi, $csv);
+        $this->assertStringContainsString('Ahmad Fauzi', $csv);
+        $this->assertStringContainsString('SPK-2026-0101', $csv);
+
+        // Bulk cancel
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.bulk-action'), [
+                'action' => 'cancel',
+                'ids' => [$r1->id],
+            ])
+            ->assertRedirect(route('target-produksi.index'));
+
+        $this->assertDatabaseHas('target_produksis', ['id' => $r1->id, 'status_target' => 'dibatalkan']);
+
+        // Bulk delete
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.bulk-action'), [
+                'action' => 'delete',
+                'ids' => [$r1->id, $r2->id],
+            ])
+            ->assertRedirect(route('target-produksi.index'));
+
+        $this->assertDatabaseCount('target_produksis', 0);
+    }
+
+    public function test_karyawan_and_pesanan_with_production_records_are_protected_from_deletion(): void
+    {
+        TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $this->detailPertama->id,
+            'tanggal_produksi' => '2026-12-16',
+            'target_pcs' => 25,
+            'realisasi_target_pcs' => 20,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        // Hapus karyawan dengan catatan produksi ditolak ramah (bukan SQL 500)
+        $this->actingAs($this->admin)
+            ->delete(route('karyawan.destroy', $this->karyawanAktif))
+            ->assertRedirect(route('karyawan.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('karyawans', ['id' => $this->karyawanAktif->id]);
+
+        // Hapus pesanan yang sudah punya catatan produksi ditolak ramah
+        $this->actingAs($this->admin)
+            ->delete(route('pesanan.destroy', $this->pesananAktif))
+            ->assertRedirect(route('pesanan.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('pesanans', ['id' => $this->pesananAktif->id]);
+    }
+
+    public function test_quota_is_tracked_independently_per_division_and_filterable_by_bagian(): void
+    {
+        $karyawanCutting = Karyawan::create([
+            'nomor_identitas' => 'KRY-003',
+            'nama_lengkap' => 'Joko Cutting',
+            'no_hp' => '081234567895',
+            'bagian' => 'Cutting',
+            'status' => 'aktif',
+            'tanggal_masuk' => '2025-01-15',
+        ]);
+
+        // Divisi Cutting menyelesaikan penuh 40/40 Pcs pada detailPertama
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $karyawanCutting->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 40,
+                'realisasi_target_pcs' => 40,
+                'pcs_tambahan_lembur' => 0,
+            ])
+            ->assertRedirect();
+
+        // Divisi Penjahit tetap memiliki kuota penuh 40 Pcs (tidak terblokir oleh Cutting!)
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 30,
+                'realisasi_target_pcs' => 30,
+                'pcs_tambahan_lembur' => 5,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        // Namun jika Cutting mencoba input lagi hari berikutnya pada item yang kuota Cutting-nya sudah 0 -> ditolak!
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $karyawanCutting->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-17',
+                'target_pcs' => 5,
+                'realisasi_target_pcs' => 5,
+                'pcs_tambahan_lembur' => 0,
+            ])
+            ->assertSessionHasErrors(['realisasi_target_pcs']);
+
+        // Filter ?bagian=Cutting hanya menampilkan catatan Cutting
+        $cuttingRecord = TargetProduksi::where('karyawan_id', $karyawanCutting->id)->firstOrFail();
+        $penjahitRecord = TargetProduksi::where('karyawan_id', $this->karyawanAktif->id)->firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->get(route('target-produksi.index', ['tanggal' => '2026-12-16', 'bagian' => 'Cutting']))
+            ->assertOk()
+            ->assertSee($cuttingRecord->kode_produksi)
+            ->assertDontSee($penjahitRecord->kode_produksi);
+    }
+}
