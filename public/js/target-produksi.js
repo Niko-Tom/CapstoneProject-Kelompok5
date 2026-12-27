@@ -6,8 +6,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const editModal = document.getElementById('modalEditProduksi');
     const openCreateBtn = document.getElementById('btnOpenCreateProduksi');
     const filterForm = document.getElementById('produksiFilterForm');
-    const headerDatePicker = document.getElementById('headerDatePicker');
-    const filterTanggalHidden = document.getElementById('filterTanggalHidden');
 
     function openModal(modal) {
         if (!modal) return;
@@ -44,14 +42,13 @@ document.addEventListener('DOMContentLoaded', function () {
         return { label: 'Kurang dari Target', cls: 'status-pill--below' };
     }
 
-    // ===== Date Picker Header & Filter Auto-Submit =====
-    if (headerDatePicker && filterForm && filterTanggalHidden) {
-        headerDatePicker.addEventListener('change', function () {
-            filterTanggalHidden.value = headerDatePicker.value || '';
-            filterForm.submit();
-        });
-    }
+    // ===== Progress Bar Riwayat SPK =====
+    document.querySelectorAll('[data-progress-pct]').forEach(function (bar) {
+        const pct = Math.max(0, Math.min(100, parseInt(bar.getAttribute('data-progress-pct') || '0', 10) || 0));
+        bar.style.width = pct + '%';
+    });
 
+    // ===== Filter Dropdown Auto-Submit =====
     document.querySelectorAll('.js-auto-submit').forEach(function (selectEl) {
         selectEl.addEventListener('change', function () {
             if (filterForm) filterForm.submit();
@@ -99,6 +96,46 @@ document.addEventListener('DOMContentLoaded', function () {
     const createQuotaWarn = document.getElementById('createQuotaWarning');
     const createQuotaText = document.getElementById('createQuotaWarningText');
 
+    const upstreamStageMap = {
+        'Bordir': 'Cutting',
+        'Penjahit': 'Cutting',
+        'Finishing': 'Penjahit',
+        'Tukang Press': 'Finishing',
+    };
+
+    function getRealisasiMap(detailSel) {
+        const detailOpt = detailSel?.options[detailSel.selectedIndex];
+        if (!detailOpt || detailOpt.value === '') return null;
+        const raw = detailOpt.getAttribute('data-realisasi-per-bagian');
+        if (!raw) return null;
+        try {
+            return JSON.parse(raw);
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function getStageOrderWarning(detailSel, bagian, totalInput, subtractOwnPcs) {
+        if (!bagian || totalInput <= 0) return '';
+        const prevStage = upstreamStageMap[bagian];
+        if (!prevStage) return '';
+
+        const map = getRealisasiMap(detailSel);
+        if (!map) return '';
+
+        const prevDone = parseInt(map[prevStage] || '0', 10) || 0;
+        const currentDone = Math.max(0, (parseInt(map[bagian] || '0', 10) || 0) - (subtractOwnPcs || 0));
+        const projected = currentDone + totalInput;
+
+        if (projected > prevDone) {
+            const detailOpt = detailSel?.options[detailSel.selectedIndex];
+            const namaItem = detailOpt ? (detailOpt.getAttribute('data-nama-item') || '') : '';
+            const itemLabel = namaItem !== '' ? ' (' + namaItem + ')' : '';
+            return 'Catatan alur produksi' + itemLabel + ': Total realisasi ' + bagian + ' (' + projected + ' Pcs) melebihi hasil tahap ' + prevStage + ' pada item ini (' + prevDone + ' Pcs). Pastikan tahap sebelumnya sudah diinput.';
+        }
+        return '';
+    }
+
     function getSelectedSisaByBagian(detailSel, karyawanSel) {
         const detailOpt = detailSel?.options[detailSel.selectedIndex];
         const kryOpt = karyawanSel?.options[karyawanSel.selectedIndex];
@@ -145,9 +182,19 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (createQuotaWarn && createQuotaText) {
-            if (quotaInfo.sisa !== null && total > quotaInfo.sisa) {
-                const divText = quotaInfo.bagian ? ' bagian ' + quotaInfo.bagian : '';
+            const divText = quotaInfo.bagian ? ' bagian ' + quotaInfo.bagian : '';
+            const stageWarn = getStageOrderWarning(createDetailSel, quotaInfo.bagian, total, 0);
+            if (normal > target) {
+                createQuotaText.textContent = 'Peringatan: Hasil normal (' + normal + ' Pcs) melebihi target harian (' + target + ' Pcs). Kelebihannya harap dicatat di kolom Hasil Ekstra / Lembur.';
+                createQuotaWarn.classList.add('is-visible');
+            } else if (quotaInfo.sisa !== null && target > quotaInfo.sisa) {
+                createQuotaText.textContent = 'Peringatan: Target harian (' + target + ' Pcs) melebihi sisa kuota' + divText + ' (' + quotaInfo.sisa + ' Pcs).';
+                createQuotaWarn.classList.add('is-visible');
+            } else if (quotaInfo.sisa !== null && total > quotaInfo.sisa) {
                 createQuotaText.textContent = 'Peringatan: Total hasil (' + total + ' Pcs) melebihi sisa kuota' + divText + ' (' + quotaInfo.sisa + ' Pcs).';
+                createQuotaWarn.classList.add('is-visible');
+            } else if (stageWarn !== '') {
+                createQuotaText.textContent = stageWarn;
                 createQuotaWarn.classList.add('is-visible');
             } else {
                 createQuotaWarn.classList.remove('is-visible');
@@ -167,6 +214,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const editDeleteForm = document.getElementById('formDeleteFromEditModal');
     const editDeleteBtn = document.getElementById('btnDeleteFromEditModal');
     const editKodePill = document.getElementById('editKodePill');
+    const editKaryawanSel = document.getElementById('edit_karyawan_id');
     const editDetailSel = document.getElementById('edit_detail_pesanan_id');
     const editTargetEl = document.getElementById('edit_target_pcs');
     const editNormalEl = document.getElementById('edit_realisasi_target_pcs');
@@ -175,6 +223,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const editTotalEl = document.getElementById('editTotalPcs');
     const editSubEl = document.getElementById('editSummaryDetail');
     const editBonusEl = document.getElementById('editBonusRupiah');
+    const editQuotaWarn = document.getElementById('editQuotaWarning');
+    const editQuotaText = document.getElementById('editQuotaWarningText');
+    let editOriginContext = { detailId: '', bagian: '', totalPcs: 0, status: '' };
 
     function updateEditLiveSummary() {
         const target = Math.max(0, parseInt(editTargetEl?.value || '0', 10) || 0);
@@ -185,17 +236,58 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const selectedOpt = editDetailSel?.options[editDetailSel.selectedIndex];
         const tarifBonus = parseFloat(selectedOpt?.getAttribute('data-tarif-bonus') || '0') || 0;
+        const quotaInfo = getSelectedSisaByBagian(editDetailSel, editKaryawanSel);
+        let effectiveSisa = quotaInfo.sisa;
+        if (
+            effectiveSisa !== null &&
+            editOriginContext.status !== 'dibatalkan' &&
+            String(editDetailSel?.value || '') === String(editOriginContext.detailId) &&
+            quotaInfo.bagian &&
+            quotaInfo.bagian === editOriginContext.bagian
+        ) {
+            effectiveSisa += editOriginContext.totalPcs;
+        }
+
         const bonus = isCancelled ? 0 : lembur * tarifBonus;
         const st = computeStatusInfo(target, normal, lembur, isCancelled);
 
         if (editTotalEl) editTotalEl.textContent = total.toLocaleString('id-ID') + ' Pcs';
         if (editSubEl) {
-            editSubEl.textContent = 'Status: ' + st.label + (lembur > 0 && !isCancelled ? ' (+' + lembur + ' Pcs insentif aktif)' : '');
+            const sisaLabel = effectiveSisa !== null && quotaInfo.bagian
+                ? ' • Sisa Kuota ' + quotaInfo.bagian + ': ' + effectiveSisa.toLocaleString('id-ID') + ' Pcs'
+                : '';
+            editSubEl.textContent = 'Status: ' + st.label + (lembur > 0 && !isCancelled ? ' (+' + lembur + ' Pcs insentif aktif)' : '') + sisaLabel;
         }
         if (editBonusEl) editBonusEl.textContent = formatRupiah(bonus);
+
+        if (editQuotaWarn && editQuotaText) {
+            const divText = quotaInfo.bagian ? ' bagian ' + quotaInfo.bagian : '';
+            const sameOrig = editOriginContext.status !== 'dibatalkan' &&
+                String(editDetailSel?.value || '') === String(editOriginContext.detailId) &&
+                quotaInfo.bagian === editOriginContext.bagian;
+            const stageWarn = !isCancelled
+                ? getStageOrderWarning(editDetailSel, quotaInfo.bagian, total, sameOrig ? editOriginContext.totalPcs : 0)
+                : '';
+
+            if (!isCancelled && normal > target) {
+                editQuotaText.textContent = 'Peringatan: Hasil normal (' + normal + ' Pcs) melebihi target harian (' + target + ' Pcs). Kelebihannya harap dicatat di kolom Hasil Ekstra / Lembur.';
+                editQuotaWarn.classList.add('is-visible');
+            } else if (!isCancelled && effectiveSisa !== null && target > effectiveSisa) {
+                editQuotaText.textContent = 'Peringatan: Target harian (' + target + ' Pcs) melebihi sisa kuota' + divText + ' (' + effectiveSisa + ' Pcs).';
+                editQuotaWarn.classList.add('is-visible');
+            } else if (!isCancelled && effectiveSisa !== null && total > effectiveSisa) {
+                editQuotaText.textContent = 'Peringatan: Total hasil (' + total + ' Pcs) melebihi sisa kuota' + divText + ' (' + effectiveSisa + ' Pcs).';
+                editQuotaWarn.classList.add('is-visible');
+            } else if (stageWarn !== '') {
+                editQuotaText.textContent = stageWarn;
+                editQuotaWarn.classList.add('is-visible');
+            } else {
+                editQuotaWarn.classList.remove('is-visible');
+            }
+        }
     }
 
-    [editDetailSel, editTargetEl, editNormalEl, editLemburEl, editStatusSel].forEach(function (el) {
+    [editKaryawanSel, editDetailSel, editTargetEl, editNormalEl, editLemburEl, editStatusSel].forEach(function (el) {
         if (el) {
             el.addEventListener('input', updateEditLiveSummary);
             el.addEventListener('change', updateEditLiveSummary);
@@ -227,6 +319,14 @@ document.addEventListener('DOMContentLoaded', function () {
         setVal('edit_pcs_tambahan_lembur', d.lemburPcs);
         setVal('edit_status_target', d.status === 'dibatalkan' ? 'dibatalkan' : 'auto');
         setVal('edit_catatan', d.catatan);
+
+        const origKryOpt = editKaryawanSel?.options[editKaryawanSel.selectedIndex];
+        editOriginContext = {
+            detailId: d.detailId || '',
+            bagian: origKryOpt ? (origKryOpt.getAttribute('data-bagian') || '') : '',
+            totalPcs: (parseInt(d.normalPcs || '0', 10) || 0) + (parseInt(d.lemburPcs || '0', 10) || 0),
+            status: d.status || '',
+        };
 
         updateEditLiveSummary();
         openModal(editModal);

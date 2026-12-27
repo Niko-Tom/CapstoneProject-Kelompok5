@@ -477,13 +477,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ===== Open Detail Modal =====
-    const stageStepMap = {
-        menunggu_ukur: 0,
-        potong_kain: 1,
-        jahit_perakitan: 2,
-        finishing_qc: 3,
-        siap_kirim: 4,
-        terkirim: 4,
+    const statusChipClassMap = {
+        pending: 'status-chip--amber',
+        dalam_proses: 'status-chip--indigo',
+        selesai: 'status-chip--emerald',
+        dikirim: 'status-chip--sky',
+        dibatalkan: 'status-chip--crimson',
     };
 
     const populateDetailModal = (order) => {
@@ -491,6 +490,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.getElementById('detailKodeTitle').textContent = `#${order.kode_pesanan}`;
         document.getElementById('detailStatusText').textContent = order.status_label;
+        const statusChipEl = document.getElementById('detailStatusChip');
+        if (statusChipEl) {
+            statusChipEl.className = `status-chip ${statusChipClassMap[order.status_pesanan] || 'status-chip--slate'}`;
+        }
         document.getElementById('detailInstansiSub').textContent = order.pelanggan_nama;
         document.getElementById('detailDeadlineSub').textContent = order.deadline_produksi_fmt;
         document.getElementById('detailTotalQtySub').textContent = `${Number(order.total_qty || 0).toLocaleString('id-ID')} Pcs`;
@@ -512,36 +515,109 @@ document.addEventListener('DOMContentLoaded', () => {
             revisiWrap?.classList.add('is-hidden');
         }
 
-        // Progress 4 Steps
-        const activeStep = stageStepMap[order.tahap_produksi] ?? 0;
-        const pct = Math.min(100, Math.max(0, Number(order.progres_persen || 0)));
-        document.getElementById('detailTahapCounter').textContent =
-            activeStep === 0 ? 'Menunggu Pengukuran' : `Tahap ${activeStep} dari 4 (${order.tahap_label})`;
-        document.getElementById('detailProgresPct').textContent = `${pct}%`;
-        document.getElementById('detailProgresBar').style.width = `${pct}%`;
+        // Progress Produksi 5 Divisi Real-Time
+        const overallPct = Math.min(100, Math.max(0, Number(order.progres_persen || 0)));
+        const overallEl = document.getElementById('detailProgresOverall');
+        if (overallEl) {
+            overallEl.textContent = `${overallPct}% Keseluruhan • ${order.tahap_label || ''}`;
+        }
 
-        document.querySelectorAll('#detailProgressSteps .progress-step').forEach((stepEl) => {
-            const num = Number(stepEl.dataset.step);
-            stepEl.classList.remove('is-done', 'is-active');
-            if (order.tahap_produksi === 'terkirim' || num < activeStep) {
-                stepEl.classList.add('is-done');
-            } else if (num === activeStep) {
-                stepEl.classList.add('is-active');
+        const prodLinkEl = document.getElementById('detailProduksiLink');
+        if (prodLinkEl) {
+            if (order.status_pesanan === 'dibatalkan' || !order.produksi_url) {
+                prodLinkEl.classList.add('is-hidden');
+            } else {
+                prodLinkEl.href = order.produksi_url;
+                prodLinkEl.classList.remove('is-hidden');
             }
+        }
 
-            const subEl = stepEl.querySelector(`[data-step-sub="${num}"]`);
-            if (subEl) {
-                if (order.tahap_produksi === 'terkirim' || num < activeStep) {
-                    subEl.textContent = 'Selesai';
-                } else if (num === activeStep) {
-                    subEl.textContent = 'Sedang berjalan';
-                } else if (num === 4) {
-                    subEl.textContent = `Estimasi ${order.deadline_produksi_fmt}`;
-                } else {
-                    subEl.textContent = 'Menunggu antrean';
+        const divisiGrid = document.getElementById('detailDivisiProgressGrid');
+        const divisiList = Array.isArray(order.divisi_progress) ? order.divisi_progress : [];
+        if (divisiGrid) {
+            divisiGrid.innerHTML = '';
+            divisiList.forEach((div) => {
+                const card = document.createElement('div');
+                card.className = 'detail-div-card';
+
+                const top = document.createElement('div');
+                top.className = 'detail-div-top';
+
+                const nameEl = document.createElement('span');
+                nameEl.className = 'detail-div-name';
+                nameEl.textContent = div.bagian || '-';
+
+                const pctEl = document.createElement('span');
+                pctEl.className = 'detail-div-pct';
+                pctEl.textContent = `${Number(div.percent || 0)}%`;
+
+                top.append(nameEl, pctEl);
+
+                const bar = document.createElement('div');
+                bar.className = 'detail-div-bar';
+
+                const fill = document.createElement('span');
+                fill.className = `detail-div-bar-fill${Number(div.percent || 0) >= 100 ? ' is-complete' : ''}`;
+                fill.style.width = `${Math.min(100, Math.max(0, Number(div.percent || 0)))}%`;
+                bar.appendChild(fill);
+
+                const qtyEl = document.createElement('span');
+                qtyEl.className = 'detail-div-qty';
+                qtyEl.textContent = `${Number(div.done || 0).toLocaleString('id-ID')} / ${Number(div.quota || 0).toLocaleString('id-ID')} Pcs`;
+
+                card.append(top, bar, qtyEl);
+                divisiGrid.appendChild(card);
+            });
+        }
+
+        // Rincian Progres per Model Pakaian (untuk pesanan multi-item)
+        const itemProgWrap = document.getElementById('detailItemProgressWrap');
+        const itemProgLabel = document.getElementById('detailItemProgressLabel');
+        const itemProgBody = document.getElementById('detailItemProgressBody');
+        const orderItems = Array.isArray(order.items) ? order.items : [];
+        const stageOrder = ['Cutting', 'Bordir', 'Penjahit', 'Finishing', 'Tukang Press'];
+
+        if (itemProgWrap && itemProgBody) {
+            itemProgBody.innerHTML = '';
+            if (orderItems.length > 1) {
+                if (itemProgLabel) {
+                    itemProgLabel.textContent = `Rincian Progres per Model Pakaian (${orderItems.length} Item):`;
                 }
+                orderItems.forEach((item) => {
+                    const tr = document.createElement('tr');
+                    const kuota = Number(item.jumlah_pesanan || 0);
+                    const doneMap = item.divisi_done || {};
+
+                    const tdName = document.createElement('td');
+                    tdName.className = 'detail-item-prog-name';
+                    tdName.textContent = item.nama_item || '-';
+                    tr.appendChild(tdName);
+
+                    const tdQuota = document.createElement('td');
+                    tdQuota.className = 'col-num';
+                    const strongQuota = document.createElement('strong');
+                    strongQuota.textContent = `${kuota.toLocaleString('id-ID')} Pcs`;
+                    tdQuota.appendChild(strongQuota);
+                    tr.appendChild(tdQuota);
+
+                    stageOrder.forEach((stage) => {
+                        const td = document.createElement('td');
+                        td.className = 'col-num';
+                        const done = Number(doneMap[stage] || 0);
+                        const pill = document.createElement('span');
+                        pill.className = `detail-item-qty-pill${kuota > 0 && done >= kuota ? ' is-complete' : ''}`;
+                        pill.textContent = `${done.toLocaleString('id-ID')}/${kuota.toLocaleString('id-ID')}`;
+                        td.appendChild(pill);
+                        tr.appendChild(td);
+                    });
+
+                    itemProgBody.appendChild(tr);
+                });
+                itemProgWrap.classList.remove('is-hidden');
+            } else {
+                itemProgWrap.classList.add('is-hidden');
             }
-        });
+        }
 
         // Multi-item size breakdown tables (built safely via DOM)
         document.getElementById('detailTotalQtyCard').textContent = `${Number(order.total_qty || 0).toLocaleString('id-ID')} Pcs`;

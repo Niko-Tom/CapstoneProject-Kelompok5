@@ -17,7 +17,7 @@
     $prevDate = $activeDateObj ? $activeDateObj->copy()->subDay()->toDateString() : now()->subDay()->toDateString();
     $nextDate = $activeDateObj ? $activeDateObj->copy()->addDay()->toDateString() : now()->addDay()->toDateString();
     $dateDisplayLabel = $activeDateObj
-        ? ($activeDateObj->isToday() ? 'Hari ini, ' . $activeDateObj->translatedFormat('d M Y') : $activeDateObj->translatedFormat('d M Y'))
+        ? ($activeDateObj->isToday() ? 'Hari ini • ' . $activeDateObj->translatedFormat('l, d M Y') : $activeDateObj->translatedFormat('l, d M Y'))
         : 'Semua Tanggal';
 @endphp
 
@@ -38,44 +38,19 @@
         </div>
 
         <div class="page-actions">
-            <!-- Date Navigator sesuai Mockup -->
-            <div class="date-nav-pill" aria-label="Navigasi tanggal produksi">
-                <a
-                    href="{{ Route::has('target-produksi.index') ? route('target-produksi.index', array_filter(array_merge($filters ?? [], ['tanggal' => $prevDate]))) : '#' }}"
-                    class="date-nav-btn"
-                    title="Hari sebelumnya"
-                    aria-label="Hari sebelumnya"
-                >
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                    </svg>
-                </a>
-
-                <label class="date-nav-label" for="headerDatePicker" title="Pilih tanggal produksi">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <span>{{ $dateDisplayLabel }}</span>
-                    <input
-                        type="date"
-                        id="headerDatePicker"
-                        class="date-nav-input"
-                        value="{{ $selectedTanggal }}"
-                        aria-label="Pilih tanggal"
-                    >
-                </label>
-
-                <a
-                    href="{{ Route::has('target-produksi.index') ? route('target-produksi.index', array_filter(array_merge($filters ?? [], ['tanggal' => $nextDate]))) : '#' }}"
-                    class="date-nav-btn"
-                    title="Hari berikutnya"
-                    aria-label="Hari berikutnya"
-                >
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                    </svg>
-                </a>
-            </div>
+            <!-- Kalender Interaktif (Tetap mendukung tombol mundur/maju 1 hari) -->
+            @include('partials.calendar-picker', [
+                'pickerId' => 'produksiCalendarPicker',
+                'formId' => 'produksiFilterForm',
+                'inputId' => 'filterTanggalHidden',
+                'selectedDate' => $selectedTanggal,
+                'displayLabel' => $dateDisplayLabel,
+                'prevUrl' => Route::has('target-produksi.index') ? route('target-produksi.index', array_filter(array_merge($filters ?? [], ['tanggal' => $prevDate]))) : '#',
+                'nextUrl' => Route::has('target-produksi.index') ? route('target-produksi.index', array_filter(array_merge($filters ?? [], ['tanggal' => $nextDate]))) : '#',
+                'allDatesUrl' => Route::has('target-produksi.index') ? route('target-produksi.index', array_filter(array_merge($filters ?? [], ['tanggal' => 'all']))) : null,
+                'activeDates' => $activeProductionDates ?? [],
+                'size' => 'md',
+            ])
 
             <button type="button" id="btnOpenCreateProduksi" class="btn btn-primary">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -86,40 +61,131 @@
         </div>
     </header>
 
-    <!-- 3 Kartu KPI Ringkasan -->
+    <!-- 3 Kartu KPI Ringkasan (Kontekstual sesuai Filter SPK / Divisi / Harian) -->
+    @php
+        $modeKpi = $kpiMode ?? 'daily';
+        $spkOrder = $selectedPesananHistory['pesanan'] ?? null;
+        $spkQty = (int) ($spkOrder?->total_qty ?? 0);
+        $spkFinishedPcs = (int) ($selectedPesananHistory['finished_pcs'] ?? 0);
+        $spkOverallPct = (float) ($selectedPesananHistory['overall_progress_pct'] ?? 0);
+        $karyawanCountInScope = (int) ($stats['karyawan_aktif_count'] ?? 0);
+    @endphp
     <section class="produksi-metrics">
-        <article class="kpi-card">
-            <div class="kpi-head">
-                <span class="kpi-label">TARGET PRODUKSI HARIAN</span>
-                <div class="kpi-icon kpi-icon--slate">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
-                    </svg>
+        @if($modeKpi === 'spk_overview' && $spkOrder)
+            <article class="kpi-card">
+                <div class="kpi-head">
+                    <span class="kpi-label">KUOTA PESANAN (SPK)</span>
+                    <div class="kpi-icon kpi-icon--slate">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
+                        </svg>
+                    </div>
                 </div>
-            </div>
-            <div class="kpi-value-row">
-                <p class="kpi-value">{{ number_format($stats['total_target'] ?? 0, 0, ',', '.') }}</p>
-                <span class="kpi-unit">Pcs</span>
-            </div>
-            <p class="kpi-caption">Akumulasi target seluruh karyawan aktif pada periode terpilih</p>
-        </article>
+                <div class="kpi-value-row">
+                    <p class="kpi-value">{{ number_format($spkQty, 0, ',', '.') }}</p>
+                    <span class="kpi-unit">Pcs</span>
+                </div>
+                <p class="kpi-caption">Total kuantitas pesanan {{ $spkOrder->kode_pesanan }} ({{ $spkOrder->pelanggan?->nama_instansi ?? '-' }})</p>
+            </article>
 
-        <article class="kpi-card">
-            <div class="kpi-head">
-                <span class="kpi-label">TOTAL HASIL TERCATAT</span>
-                <div class="kpi-icon kpi-icon--emerald">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
+            <article class="kpi-card">
+                <div class="kpi-head">
+                    <span class="kpi-label">PROGRES PENYELESAIAN PESANAN</span>
+                    <div class="kpi-icon kpi-icon--emerald">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
                 </div>
-            </div>
-            <div class="kpi-value-row">
-                <p class="kpi-value">{{ number_format($stats['total_hasil'] ?? 0, 0, ',', '.') }}</p>
-                <span class="kpi-unit">Pcs</span>
-                <span class="kpi-pill kpi-pill--emerald">{{ $stats['persen_capaian'] ?? 0 }}% tercapai</span>
-            </div>
-            <p class="kpi-caption">Total barang siap jahit terverifikasi supervisor</p>
-        </article>
+                <div class="kpi-value-row">
+                    <p class="kpi-value">{{ $spkOverallPct }}%</p>
+                    <span class="kpi-unit">Selesai</span>
+                    <span class="kpi-pill kpi-pill--emerald">{{ number_format($spkFinishedPcs, 0, ',', '.') }} / {{ number_format($spkQty, 0, ',', '.') }} Pcs siap</span>
+                </div>
+                <p class="kpi-caption">
+                    Rata-rata progres 5 tahap divisi ({{ number_format($stats['total_hasil'] ?? 0, 0, ',', '.') }} total proses pengerjaan)
+                </p>
+            </article>
+        @elseif($modeKpi === 'spk_division' && $spkOrder)
+            @php
+                $divKuotaPct = $spkQty > 0 ? min(100, round((($stats['total_hasil'] ?? 0) / $spkQty) * 100, 1)) : 0;
+            @endphp
+            <article class="kpi-card">
+                <div class="kpi-head">
+                    <span class="kpi-label">TARGET DIVISI {{ strtoupper($filters['bagian']) }}</span>
+                    <div class="kpi-icon kpi-icon--slate">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <p class="kpi-value">{{ number_format($stats['total_target'] ?? 0, 0, ',', '.') }}</p>
+                    <span class="kpi-unit">Pcs</span>
+                </div>
+                <p class="kpi-caption">Dari kuota {{ number_format($spkQty, 0, ',', '.') }} Pcs pada {{ $spkOrder->kode_pesanan }}</p>
+            </article>
+
+            <article class="kpi-card">
+                <div class="kpi-head">
+                    <span class="kpi-label">HASIL DIVISI {{ strtoupper($filters['bagian']) }}</span>
+                    <div class="kpi-icon kpi-icon--emerald">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <p class="kpi-value">{{ number_format($stats['total_hasil'] ?? 0, 0, ',', '.') }}</p>
+                    <span class="kpi-unit">/ {{ number_format($spkQty, 0, ',', '.') }} Pcs</span>
+                    <span class="kpi-pill kpi-pill--emerald">{{ $divKuotaPct }}% kuota</span>
+                </div>
+                <p class="kpi-caption">
+                    Realisasi divisi {{ $filters['bagian'] }} pada {{ $isAllDates ? 'keseluruhan SPK' : 'tanggal terpilih' }}
+                </p>
+            </article>
+        @else
+            <article class="kpi-card">
+                <div class="kpi-head">
+                    <span class="kpi-label">{{ $isAllDates ? 'AKUMULASI TARGET KERJA' : 'TARGET KERJA HARIAN' }}</span>
+                    <div class="kpi-icon kpi-icon--slate">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <p class="kpi-value">{{ number_format($stats['total_target'] ?? 0, 0, ',', '.') }}</p>
+                    <span class="kpi-unit">Pcs</span>
+                </div>
+                <p class="kpi-caption">
+                    Target kerja {{ $karyawanCountInScope }} karyawan aktif pada periode terpilih
+                </p>
+            </article>
+
+            <article class="kpi-card">
+                <div class="kpi-head">
+                    <span class="kpi-label">{{ $isAllDates ? 'AKUMULASI OUTPUT PROSES' : 'OUTPUT KERJA HARIAN' }}</span>
+                    <div class="kpi-icon kpi-icon--emerald">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <p class="kpi-value">{{ number_format($stats['total_hasil'] ?? 0, 0, ',', '.') }}</p>
+                    <span class="kpi-unit">Pcs</span>
+                    <span class="kpi-pill kpi-pill--emerald">{{ $stats['persen_capaian'] ?? 0 }}% tercapai</span>
+                </div>
+                <p class="kpi-caption">
+                    @if(! empty($filters['bagian']))
+                        Akumulasi output divisi {{ $filters['bagian'] }} pada periode terpilih
+                    @else
+                        Akumulasi output {{ $karyawanCountInScope }} karyawan lintas divisi pada periode terpilih
+                    @endif
+                </p>
+            </article>
+        @endif
 
         <article class="kpi-card">
             <div class="kpi-head">
@@ -146,6 +212,132 @@
             </p>
         </article>
     </section>
+
+    <!-- Panel Riwayat Pengerjaan Pesanan (Tampil saat memfilter 1 SPK/Instansi tertentu) -->
+    @if(! empty($selectedPesananHistory))
+        @php
+            $histOrder = $selectedPesananHistory['pesanan'];
+            $histFirst = $selectedPesananHistory['first_date'];
+            $histLast = $selectedPesananHistory['last_date'];
+            $histDivisi = $selectedPesananHistory['divisi_progress'] ?? [];
+            $histItems = $selectedPesananHistory['item_breakdown'] ?? [];
+            $histKaryawans = $selectedPesananHistory['karyawan_list'] ?? [];
+        @endphp
+        <section class="spk-history-card" aria-label="Ringkasan riwayat pengerjaan pesanan">
+            <div class="spk-history-head">
+                <div>
+                    <div class="spk-history-title-row">
+                        <span class="spk-history-eyebrow">RIWAYAT PENGERJAAN PESANAN</span>
+                        <span class="spk-history-status spk-history-status--{{ $histOrder->status_pesanan }}">
+                            {{ $histOrder->status_label }}
+                        </span>
+                    </div>
+                    <h2 class="spk-history-title">
+                        {{ $histOrder->kode_pesanan }} &mdash; {{ $histOrder->pelanggan?->nama_instansi ?? '-' }}
+                    </h2>
+                    <p class="spk-history-meta">
+                        Tgl Pesan: <strong>{{ $histOrder->tanggal_pesanan?->translatedFormat('d M Y') ?? '-' }}</strong>
+                        &bull; Tenggat: <strong>{{ $histOrder->deadline_produksi?->translatedFormat('d M Y') ?? '-' }}</strong>
+                        &bull; Total Pesanan: <strong>{{ number_format($histOrder->total_qty, 0, ',', '.') }} Pcs</strong>
+                        @if($histFirst && $histLast)
+                            &bull; Rentang Produksi:
+                            <strong>{{ $histFirst->translatedFormat('d M Y') }}</strong>
+                            @if(! $histFirst->isSameDay($histLast))
+                                s/d <strong>{{ $histLast->translatedFormat('d M Y') }}</strong>
+                            @endif
+                            ({{ $selectedPesananHistory['total_hari'] }} hari kerja &bull; {{ $selectedPesananHistory['total_catatan'] }} catatan)
+                        @endif
+                    </p>
+                </div>
+
+                <div class="spk-history-actions">
+                    @if(! $isAllDates)
+                        <a
+                            href="{{ route('target-produksi.index', ['tanggal' => 'all', 'pesanan_id' => $histOrder->id]) }}"
+                            class="btn btn-primary btn-sm"
+                        >
+                            Tampilkan Semua Hari Pengerjaan
+                        </a>
+                    @endif
+                    <a
+                        href="{{ route('target-produksi.index', $isAllDates ? ['tanggal' => 'all'] : ['tanggal' => $selectedTanggal]) }}"
+                        class="btn btn-outline btn-sm"
+                    >
+                        Tutup Filter SPK
+                    </a>
+                </div>
+            </div>
+
+            <div class="spk-history-divisi-grid">
+                @foreach($histDivisi as $divName => $divInfo)
+                    <div class="spk-div-card">
+                        <div class="spk-div-top">
+                            <span class="spk-div-name">{{ $divName }}</span>
+                            <span class="spk-div-pct">{{ $divInfo['percent'] }}%</span>
+                        </div>
+                        <div class="spk-div-bar">
+                            <span class="spk-div-bar-fill {{ $divInfo['percent'] >= 100 ? 'is-complete' : '' }}" data-progress-pct="{{ $divInfo['percent'] }}"></span>
+                        </div>
+                        <span class="spk-div-qty">
+                            {{ number_format($divInfo['done'], 0, ',', '.') }} / {{ number_format($divInfo['quota'], 0, ',', '.') }} Pcs
+                        </span>
+                    </div>
+                @endforeach
+            </div>
+
+            @if(count($histItems) > 1)
+                <div class="spk-item-breakdown">
+                    <span class="spk-history-team-label">Rincian Progres per Model Pakaian ({{ count($histItems) }} Item):</span>
+                    <div class="spk-item-table-wrap">
+                        <table class="spk-item-table">
+                            <thead>
+                                <tr>
+                                    <th>Model Pakaian</th>
+                                    <th class="col-num">Kuota</th>
+                                    @foreach(array_keys($histDivisi) as $divHeader)
+                                        <th class="col-num">{{ $divHeader }}</th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($histItems as $itemRow)
+                                    <tr>
+                                        <td class="spk-item-name">{{ $itemRow['nama_item'] }}</td>
+                                        <td class="col-num"><strong>{{ number_format($itemRow['kuota'], 0, ',', '.') }} Pcs</strong></td>
+                                        @foreach(array_keys($histDivisi) as $divCol)
+                                            @php
+                                                $doneItem = (int) ($itemRow['divisi'][$divCol] ?? 0);
+                                                $isItemFull = $itemRow['kuota'] > 0 && $doneItem >= $itemRow['kuota'];
+                                            @endphp
+                                            <td class="col-num">
+                                                <span class="spk-item-qty-pill {{ $isItemFull ? 'is-complete' : '' }}">
+                                                    {{ number_format($doneItem, 0, ',', '.') }}/{{ number_format($itemRow['kuota'], 0, ',', '.') }}
+                                                </span>
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
+            @if(! empty($histKaryawans))
+                <div class="spk-history-team">
+                    <span class="spk-history-team-label">Karyawan Terlibat ({{ count($histKaryawans) }} Orang):</span>
+                    <div class="spk-history-chips">
+                        @foreach($histKaryawans as $member)
+                            <span class="spk-member-chip">
+                                <strong>{{ $member['nama'] }}</strong>
+                                <span>({{ $member['bagian'] }} &bull; {{ number_format($member['total_pcs'], 0, ',', '.') }} Pcs &bull; {{ $member['hari_kerja'] }} hr)</span>
+                            </span>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </section>
+    @endif
 
     <!-- Panel Daftar Target & Hasil Produksi Harian -->
     <section class="table-card">
@@ -175,7 +367,7 @@
                     <option value="">Semua SPK</option>
                     @foreach($pesanans ?? [] as $spk)
                         <option value="{{ $spk->id }}" {{ (string) ($filters['pesanan_id'] ?? '') === (string) $spk->id ? 'selected' : '' }}>
-                            {{ $spk->kode_pesanan }} &mdash; {{ \Illuminate\Support\Str::limit($spk->pelanggan?->nama_instansi ?? '-', 20) }}
+                            {{ $spk->kode_pesanan }} &mdash; {{ \Illuminate\Support\Str::limit($spk->pelanggan?->nama_instansi ?? '-', 18) }} ({{ $spk->status_label }})
                         </option>
                     @endforeach
                 </select>
@@ -258,6 +450,7 @@
                             <input type="checkbox" id="selectAllProduksi" aria-label="Pilih semua catatan produksi">
                         </th>
                         <th>NO.</th>
+                        <th>HARI / TANGGAL</th>
                         <th>KARYAWAN</th>
                         <th>SPK / MODEL PAKAIAN</th>
                         <th class="col-num">TARGET</th>
@@ -307,6 +500,10 @@
                             <td class="col-no">
                                 {{ method_exists($targets, 'firstItem') && $targets->firstItem() !== null ? $targets->firstItem() + $idx : $idx + 1 }}
                             </td>
+                            <td class="col-date">
+                                <p class="prod-date-day">{{ $target->tanggal_produksi ? $target->tanggal_produksi->translatedFormat('l, d M Y') : '-' }}</p>
+                                <span class="prod-date-code">{{ $target->kode_produksi }}</span>
+                            </td>
                             <td>
                                 @php
                                     $bagianName = $karyawan?->bagian ?? '-';
@@ -328,9 +525,6 @@
                             <td>
                                 <p class="spk-code">
                                     {{ $pesanan?->kode_pesanan ?? '-' }}
-                                    @if($isAllDates && $target->tanggal_produksi)
-                                        <span class="spk-date-tag">{{ $target->tanggal_produksi->format('d M Y') }}</span>
-                                    @endif
                                 </p>
                                 <p class="spk-item">
                                     {{ $detail?->nama_item ?? '-' }}
@@ -394,7 +588,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10">
+                            <td colspan="11">
                                 <div class="empty-state">
                                     Belum ada catatan target atau hasil produksi pada tanggal / filter yang dipilih.
                                 </div>

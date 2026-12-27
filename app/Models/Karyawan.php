@@ -12,10 +12,10 @@ class Karyawan extends Model
 
     public const BAGIAN_OPTIONS = [
         'Cutting' => 'Pemotongan Pola & Kain',
+        'Bordir' => 'Bordir Komputer & Logo',
         'Penjahit' => 'Produksi Jahit (Sewing)',
         'Finishing' => 'Quality Control & Kemas',
         'Tukang Press' => 'Setrika Uap & Press',
-        'Bordir' => 'Bordir Komputer & Logo',
     ];
 
     protected $fillable = [

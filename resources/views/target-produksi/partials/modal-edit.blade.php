@@ -83,11 +83,14 @@
                         @foreach($detailPesanans ?? [] as $dp)
                             @php
                                 $sisaPerBagian = $dp->sisaKuotaPerBagian();
+                                $realisasiPerBagian = $dp->realisasiPerBagian();
                             @endphp
                             <option
                                 value="{{ $dp->id }}"
+                                data-nama-item="{{ $dp->nama_item }}"
                                 data-kuota-total="{{ (int) $dp->jumlah_pesanan }}"
                                 data-sisa-per-bagian='@json($sisaPerBagian)'
+                                data-realisasi-per-bagian='@json($realisasiPerBagian)'
                                 data-tarif-pokok="{{ (float) $dp->tarif_borongan_pokok }}"
                                 data-tarif-bonus="{{ (float) $dp->tarif_bonus_lembur }}"
                                 {{ (string) old('detail_pesanan_id') === (string) $dp->id ? 'selected' : '' }}
@@ -169,6 +172,13 @@
                         <span class="live-bonus-label">Bonus Terkalkulasi</span>
                         <strong class="live-bonus-val" id="editBonusRupiah">Rp 0</strong>
                     </div>
+                </div>
+
+                <div class="quota-warning-box" id="editQuotaWarning">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                    </svg>
+                    <span id="editQuotaWarningText">Total hasil produksi melebihi sisa kuota item pesanan yang tersedia.</span>
                 </div>
 
                 <div class="form-field">

@@ -312,6 +312,49 @@
                                 default => 'status-chip--slate',
                             };
 
+                            $bagianNames = array_keys(\App\Models\Karyawan::BAGIAN_OPTIONS);
+                            $totalQtyOrder = (int) $pesanan->total_qty;
+                            $orderDivisiTotals = array_fill_keys($bagianNames, 0);
+                            $itemsPayload = [];
+
+                            foreach ($pesanan->detailPesanans as $item) {
+                                $itemRealisasi = $item->realisasiPerBagian();
+                                foreach ($bagianNames as $bagName) {
+                                    $orderDivisiTotals[$bagName] += (int) ($itemRealisasi[$bagName] ?? 0);
+                                }
+                                $itemsPayload[] = [
+                                    'id' => $item->id,
+                                    'katalog_produk_id' => $item->katalog_produk_id,
+                                    'produk_nama' => $item->katalogProduk->nama_produk ?? '',
+                                    'nama_item' => $item->nama_item,
+                                    'bahan_kain' => $item->bahan_kain ?? '',
+                                    'kategori_jahit' => $item->kategori_jahit ?? 'Tailoring Standar',
+                                    'metode_ukur' => $item->metode_ukur,
+                                    'qty_s' => (int) $item->qty_s,
+                                    'qty_m' => (int) $item->qty_m,
+                                    'qty_l' => (int) $item->qty_l,
+                                    'qty_xl' => (int) $item->qty_xl,
+                                    'qty_xxl' => (int) $item->qty_xxl,
+                                    'qty_custom' => (int) $item->qty_custom,
+                                    'jumlah_pesanan' => (int) $item->jumlah_pesanan,
+                                    'tarif_borongan_pokok' => (float) $item->tarif_borongan_pokok,
+                                    'tarif_bonus_lembur' => (float) $item->tarif_bonus_lembur,
+                                    'catatan_item' => $item->catatan_item ?? '',
+                                    'divisi_done' => $itemRealisasi,
+                                ];
+                            }
+
+                            $divisiProgressPayload = [];
+                            foreach ($bagianNames as $bagName) {
+                                $doneBag = (int) $orderDivisiTotals[$bagName];
+                                $divisiProgressPayload[] = [
+                                    'bagian' => $bagName,
+                                    'done' => $doneBag,
+                                    'quota' => $totalQtyOrder,
+                                    'percent' => $totalQtyOrder > 0 ? min(100, (int) round(($doneBag / $totalQtyOrder) * 100)) : 0,
+                                ];
+                            }
+
                             $orderPayload = [
                                 'id' => $pesanan->id,
                                 'kode_pesanan' => $pesanan->kode_pesanan,
@@ -336,27 +379,11 @@
                                 'catatan' => $pesanan->catatan ?? '',
                                 'catatan_revisi' => $pesanan->catatan_revisi ?? '',
                                 'creator_name' => $pesanan->creator->name ?? 'Admin Produksi',
-                                'total_qty' => $pesanan->total_qty,
+                                'total_qty' => $totalQtyOrder,
                                 'update_url' => route('pesanan.update', $pesanan),
-                                'items' => $pesanan->detailPesanans->map(fn ($item) => [
-                                    'id' => $item->id,
-                                    'katalog_produk_id' => $item->katalog_produk_id,
-                                    'produk_nama' => $item->katalogProduk->nama_produk ?? '',
-                                    'nama_item' => $item->nama_item,
-                                    'bahan_kain' => $item->bahan_kain ?? '',
-                                    'kategori_jahit' => $item->kategori_jahit ?? 'Tailoring Standar',
-                                    'metode_ukur' => $item->metode_ukur,
-                                    'qty_s' => (int) $item->qty_s,
-                                    'qty_m' => (int) $item->qty_m,
-                                    'qty_l' => (int) $item->qty_l,
-                                    'qty_xl' => (int) $item->qty_xl,
-                                    'qty_xxl' => (int) $item->qty_xxl,
-                                    'qty_custom' => (int) $item->qty_custom,
-                                    'jumlah_pesanan' => (int) $item->jumlah_pesanan,
-                                    'tarif_borongan_pokok' => (float) $item->tarif_borongan_pokok,
-                                    'tarif_bonus_lembur' => (float) $item->tarif_bonus_lembur,
-                                    'catatan_item' => $item->catatan_item ?? '',
-                                ])->values()->all(),
+                                'produksi_url' => route('target-produksi.index', ['tanggal' => 'all', 'pesanan_id' => $pesanan->id]),
+                                'divisi_progress' => $divisiProgressPayload,
+                                'items' => $itemsPayload,
                             ];
                         @endphp
 
@@ -424,11 +451,22 @@
                             </td>
 
                             <td>
+                                @php
+                                    $prodCatatanCount = (int) $pesanan->detailPesanans->sum('produksi_aktif_count');
+                                @endphp
                                 <span class="status-chip {{ $statusChipClass }}">
                                     <span class="status-chip-dot"></span>
                                     <span>{{ $pesanan->status_label }}</span>
                                 </span>
                                 <p class="tahap-meta">{{ $pesanan->tahap_label }} ({{ $pesanan->progres_persen }}%)</p>
+                                @if($pesanan->status_pesanan !== 'dibatalkan')
+                                    <a
+                                        href="{{ route('target-produksi.index', ['tanggal' => 'all', 'pesanan_id' => $pesanan->id]) }}"
+                                        class="pesanan-prod-link"
+                                    >
+                                        Produksi: {{ number_format($prodCatatanCount, 0, ',', '.') }} catatan &rarr;
+                                    </a>
+                                @endif
                             </td>
 
                             <td>

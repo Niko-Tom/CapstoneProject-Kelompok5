@@ -65,6 +65,20 @@ class TargetProduksi extends Model
                 );
             }
         });
+
+        static::saved(function (self $record) {
+            $record->syncRelatedPesananProgress();
+        });
+
+        static::deleted(function (self $record) {
+            $record->syncRelatedPesananProgress();
+        });
+    }
+
+    public function syncRelatedPesananProgress(): void
+    {
+        $pesanan = $this->detailPesanan()->with('pesanan')->first()?->pesanan;
+        $pesanan?->syncProductionProgress();
     }
 
     public static function computeStatus(int $targetPcs, int $realisasiNormal, int $pcsLembur): string

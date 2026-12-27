@@ -30,7 +30,18 @@ class PesananController extends Controller
         ];
 
         $query = Pesanan::query()
-            ->with(['pelanggan', 'detailPesanans.katalogProduk', 'creator']);
+            ->with([
+                'pelanggan',
+                'detailPesanans' => fn ($dq) => $dq
+                    ->with([
+                        'katalogProduk',
+                        'targetProduksis' => fn ($tq) => $tq
+                            ->where('status_target', '!=', 'dibatalkan')
+                            ->with('karyawan:id,bagian'),
+                    ])
+                    ->withCount(['targetProduksis as produksi_aktif_count' => fn ($tq) => $tq->where('status_target', '!=', 'dibatalkan')]),
+                'creator',
+            ]);
 
         $this->applyFilters($query, $filters);
 

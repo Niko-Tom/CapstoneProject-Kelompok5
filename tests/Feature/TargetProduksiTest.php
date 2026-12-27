@@ -530,4 +530,303 @@ class TargetProduksiTest extends TestCase
             ->assertSee($cuttingRecord->kode_produksi)
             ->assertDontSee($penjahitRecord->kode_produksi);
     }
+
+    public function test_target_pcs_cannot_exceed_remaining_quota_and_normal_cannot_exceed_target(): void
+    {
+        // 1) Target harian (45 Pcs) melebihi kuota item (40 Pcs) meski realisasi 0 -> ditolak
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 45,
+                'realisasi_target_pcs' => 0,
+                'pcs_tambahan_lembur' => 0,
+            ])
+            ->assertSessionHasErrors(['target_pcs']);
+
+        // 2) Hasil normal (30 Pcs) melebihi target harian (25 Pcs) -> ditolak (harus masuk hasil ekstra)
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 25,
+                'realisasi_target_pcs' => 30,
+                'pcs_tambahan_lembur' => 0,
+            ])
+            ->assertSessionHasErrors(['realisasi_target_pcs']);
+
+        // 3) Simpan valid: target 25, normal 25, ekstra 5 (total 30 <= 40)
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 25,
+                'realisasi_target_pcs' => 25,
+                'pcs_tambahan_lembur' => 5,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $record = TargetProduksi::firstOrFail();
+
+        // 4) Update juga menolak hasil normal > target harian
+        $this->actingAs($this->admin)
+            ->put(route('target-produksi.update', $record), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-16',
+                'target_pcs' => 20,
+                'realisasi_target_pcs' => 25,
+                'pcs_tambahan_lembur' => 0,
+                'status_target' => 'auto',
+            ])
+            ->assertSessionHasErrors(['realisasi_target_pcs']);
+    }
+
+    public function test_dashboard_displays_dynamic_daily_production_with_date_and_bagian_filters(): void
+    {
+        $karyawanCutting = Karyawan::create([
+            'nomor_identitas' => 'KRY-004',
+            'nama_lengkap' => 'Sari Pemotong',
+            'no_hp' => '081234567896',
+            'bagian' => 'Cutting',
+            'status' => 'aktif',
+            'tanggal_masuk' => '2025-01-15',
+        ]);
+
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
+
+        TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $this->detailPertama->id,
+            'tanggal_produksi' => $today,
+            'target_pcs' => 25,
+            'realisasi_target_pcs' => 25,
+            'pcs_tambahan_lembur' => 5,
+        ]);
+
+        TargetProduksi::create([
+            'karyawan_id' => $karyawanCutting->id,
+            'detail_pesanan_id' => $this->detailKedua->id,
+            'tanggal_produksi' => $yesterday,
+            'target_pcs' => 20,
+            'realisasi_target_pcs' => 20,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        // Default Dashboard menampilkan produksi hari ini
+        $this->actingAs($this->admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Aktivitas Produksi Harian Karyawan')
+            ->assertSee('Ahmad Fauzi')
+            ->assertDontSee('Sari Pemotong');
+
+        // Pilih tanggal kemarin menampilkan produksi kemarin
+        $this->actingAs($this->admin)
+            ->get(route('dashboard', ['tanggal' => $yesterday]))
+            ->assertOk()
+            ->assertSee('Sari Pemotong')
+            ->assertDontSee('Ahmad Fauzi');
+
+        // Filter bagian pada hari ini
+        $this->actingAs($this->admin)
+            ->get(route('dashboard', ['tanggal' => $today, 'bagian' => 'Cutting']))
+            ->assertOk()
+            ->assertDontSee('Ahmad Fauzi');
+
+        $this->actingAs($this->admin)
+            ->get(route('dashboard', ['tanggal' => $today, 'bagian' => 'Penjahit']))
+            ->assertOk()
+            ->assertSee('Ahmad Fauzi');
+    }
+
+    public function test_completed_order_production_history_and_calendar_active_dates_are_displayed(): void
+    {
+        $pesananSelesai = Pesanan::create([
+            'kode_pesanan' => 'SPK-2026-0999',
+            'pelanggan_id' => $this->pelanggan->id,
+            'tanggal_pesanan' => now()->subDays(20)->toDateString(),
+            'deadline_produksi' => now()->subDays(3)->toDateString(),
+            'metode_penyerahan' => 'kirim_instansi',
+            'status_pesanan' => 'dikirim',
+            'tahap_produksi' => 'terkirim',
+            'progres_persen' => 100,
+        ]);
+
+        $detailSelesai = DetailPesanan::create([
+            'pesanan_id' => $pesananSelesai->id,
+            'katalog_produk_id' => $this->produk->id,
+            'nama_item' => 'Polo Shirt Historis',
+            'metode_ukur' => 'ukur_individu',
+            'jumlah_pesanan' => 50,
+            'tarif_borongan_pokok' => 20000,
+            'tarif_bonus_lembur' => 4000,
+        ]);
+
+        $pastDate1 = now()->subDays(15)->toDateString();
+        $pastDate2 = now()->subDays(14)->toDateString();
+
+        $r1 = TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $detailSelesai->id,
+            'tanggal_produksi' => $pastDate1,
+            'target_pcs' => 25,
+            'realisasi_target_pcs' => 25,
+            'pcs_tambahan_lembur' => 5,
+        ]);
+
+        $r2 = TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $detailSelesai->id,
+            'tanggal_produksi' => $pastDate2,
+            'target_pcs' => 20,
+            'realisasi_target_pcs' => 20,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        // Buka riwayat pesanan selesai/dikirim di halaman Produksi
+        $this->actingAs($this->admin)
+            ->get(route('target-produksi.index', ['tanggal' => 'all', 'pesanan_id' => $pesananSelesai->id]))
+            ->assertOk()
+            ->assertSee('KUOTA PESANAN (SPK)')
+            ->assertSee('PROGRES PENYELESAIAN PESANAN')
+            ->assertSee('RIWAYAT PENGERJAAN PESANAN')
+            ->assertSee('SPK-2026-0999')
+            ->assertSee('Dikirim')
+            ->assertSee($r1->kode_produksi)
+            ->assertSee($r2->kode_produksi)
+            ->assertSee('Ahmad Fauzi')
+            ->assertSee($pastDate1)
+            ->assertSee($pastDate2);
+
+        // Mode filter 1 SPK + 1 Divisi menampilkan KPI khusus divisi
+        $this->actingAs($this->admin)
+            ->get(route('target-produksi.index', ['tanggal' => 'all', 'pesanan_id' => $pesananSelesai->id, 'bagian' => 'Penjahit']))
+            ->assertOk()
+            ->assertSee('TARGET DIVISI PENJAHIT')
+            ->assertSee('HASIL DIVISI PENJAHIT');
+
+        // Kalender Dashboard menyertakan tanggal produksi historis dalam data-active-dates
+        $this->actingAs($this->admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('dashboardCalendarPicker')
+            ->assertSee($pastDate1)
+            ->assertSee($pastDate2);
+    }
+
+    public function test_division_workflow_order_and_automatic_pesanan_progress_sync(): void
+    {
+        $this->assertSame(
+            ['Cutting', 'Bordir', 'Penjahit', 'Finishing', 'Tukang Press'],
+            array_keys(Karyawan::BAGIAN_OPTIONS)
+        );
+
+        $cutting = Karyawan::create([
+            'nomor_identitas' => 'KRY-010',
+            'nama_lengkap' => 'Tukang Potong Sync',
+            'no_hp' => '081234567800',
+            'bagian' => 'Cutting',
+            'status' => 'aktif',
+            'tanggal_masuk' => '2025-01-10',
+        ]);
+
+        // Detail 1 (40) + Detail 2 (30) = 70 pcs total pesananAktif.
+        // Cutting 70/70 (100%) -> rata-rata 5 divisi = 20%, tahap = potong_kain
+        TargetProduksi::create([
+            'karyawan_id' => $cutting->id,
+            'detail_pesanan_id' => $this->detailPertama->id,
+            'tanggal_produksi' => '2026-12-16',
+            'target_pcs' => 40,
+            'realisasi_target_pcs' => 40,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+        TargetProduksi::create([
+            'karyawan_id' => $cutting->id,
+            'detail_pesanan_id' => $this->detailKedua->id,
+            'tanggal_produksi' => '2026-12-16',
+            'target_pcs' => 30,
+            'realisasi_target_pcs' => 30,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        $this->pesananAktif->refresh();
+        $this->assertSame(20, $this->pesananAktif->progres_persen);
+        $this->assertSame('potong_kain', $this->pesananAktif->tahap_produksi);
+
+        // Tambah realisasi Penjahit 35/70 (50%) -> rata-rata = (100+0+50+0+0)/5 = 30%, tahap = jahit_perakitan
+        TargetProduksi::create([
+            'karyawan_id' => $this->karyawanAktif->id,
+            'detail_pesanan_id' => $this->detailPertama->id,
+            'tanggal_produksi' => '2026-12-17',
+            'target_pcs' => 35,
+            'realisasi_target_pcs' => 35,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        $this->pesananAktif->refresh();
+        $this->assertSame(30, $this->pesananAktif->progres_persen);
+        $this->assertSame('jahit_perakitan', $this->pesananAktif->tahap_produksi);
+    }
+
+    public function test_seeded_production_history_strictly_respects_daily_stage_order(): void
+    {
+        TargetProduksi::query()->delete();
+        DetailPesanan::query()->delete();
+        Pesanan::query()->delete();
+        Pelanggan::query()->delete();
+        KatalogProduk::query()->delete();
+        Karyawan::query()->delete();
+
+        $this->seed([
+            \Database\Seeders\KaryawanSeeder::class,
+            \Database\Seeders\PelangganSeeder::class,
+            \Database\Seeders\KategoriProdukSeeder::class,
+            \Database\Seeders\KatalogProdukSeeder::class,
+            \Database\Seeders\PesananSeeder::class,
+            \Database\Seeders\TargetProduksiSeeder::class,
+        ]);
+
+        $seededOrders = Pesanan::with('detailPesanans.targetProduksis.karyawan')
+            ->where('kode_pesanan', 'like', 'SPK-2026-000%')
+            ->get();
+
+        $this->assertGreaterThanOrEqual(5, $seededOrders->count());
+
+        foreach ($seededOrders as $order) {
+            foreach ($order->detailPesanans as $detail) {
+                $records = $detail->targetProduksis
+                    ->where('status_target', '!=', 'dibatalkan')
+                    ->sortBy('tanggal_produksi');
+
+                $cum = [
+                    'Cutting' => 0,
+                    'Bordir' => 0,
+                    'Penjahit' => 0,
+                    'Finishing' => 0,
+                    'Tukang Press' => 0,
+                ];
+
+                foreach ($records->groupBy(fn ($r) => $r->tanggal_produksi->toDateString()) as $date => $dayRecords) {
+                    foreach ($dayRecords as $r) {
+                        $bag = $r->karyawan?->bagian;
+                        if ($bag && array_key_exists($bag, $cum)) {
+                            $cum[$bag] += $r->total_hasil_pcs;
+                        }
+                    }
+
+                    $this->assertLessThanOrEqual($detail->jumlah_pesanan, $cum['Cutting'], "{$order->kode_pesanan} {$date} Cutting");
+                    $this->assertLessThanOrEqual($cum['Cutting'], $cum['Bordir'], "{$order->kode_pesanan} {$date} Bordir > Cutting");
+                    $this->assertLessThanOrEqual($cum['Bordir'], $cum['Penjahit'], "{$order->kode_pesanan} {$date} Penjahit > Bordir");
+                    $this->assertLessThanOrEqual($cum['Penjahit'], $cum['Finishing'], "{$order->kode_pesanan} {$date} Finishing > Penjahit");
+                    $this->assertLessThanOrEqual($cum['Finishing'], $cum['Tukang Press'], "{$order->kode_pesanan} {$date} Press > Finishing");
+                }
+            }
+        }
+    }
 }

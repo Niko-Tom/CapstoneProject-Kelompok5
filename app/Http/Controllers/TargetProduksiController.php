@@ -8,6 +8,7 @@ use App\Models\DetailPesanan;
 use App\Models\Karyawan;
 use App\Models\Pesanan;
 use App\Models\TargetProduksi;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,10 +69,15 @@ class TargetProduksiController extends Controller
         $persenCapaian = $totalTarget > 0 ? round(($totalHasil / $totalTarget) * 100, 1) : 0;
         $totalBonus = (float) $activeInScope->sum(fn (TargetProduksi $tp) => $tp->estimasi_bonus_lembur);
 
+        $bagianOrder = array_keys(Karyawan::BAGIAN_OPTIONS);
         $karyawans = Karyawan::aktif()
-            ->orderBy('bagian')
             ->orderBy('nama_lengkap')
-            ->get();
+            ->get()
+            ->sortBy(fn (Karyawan $k) => [
+                array_search($k->bagian, $bagianOrder, true) === false ? 99 : array_search($k->bagian, $bagianOrder, true),
+                $k->nama_lengkap,
+            ])
+            ->values();
 
         $detailPesanans = DetailPesanan::query()
             ->with(['pesanan.pelanggan', 'targetProduksis.karyawan'])
@@ -85,6 +91,115 @@ class TargetProduksiController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        // Daftar seluruh tanggal yang memiliki catatan produksi untuk indikator titik kalender
+        $activeProductionDates = TargetProduksi::query()
+            ->aktif()
+            ->pesanan($filters['pesanan_id'])
+            ->bagian($filters['bagian'])
+            ->select('tanggal_produksi')
+            ->distinct()
+            ->orderByDesc('tanggal_produksi')
+            ->pluck('tanggal_produksi')
+            ->map(fn ($dt) => $dt instanceof Carbon ? $dt->toDateString() : Carbon::parse($dt)->toDateString())
+            ->unique()
+            ->values()
+            ->all();
+
+        // Ringkasan riwayat pengerjaan lengkap ketika memfilter 1 SPK / Pesanan tertentu
+        $selectedPesananHistory = null;
+        if ($filters['pesanan_id'] !== '') {
+            $selectedOrder = Pesanan::with(['pelanggan', 'detailPesanans'])->find($filters['pesanan_id']);
+            if ($selectedOrder) {
+                $historyRecords = TargetProduksi::query()
+                    ->with(['karyawan', 'detailPesanan'])
+                    ->aktif()
+                    ->pesanan((string) $selectedOrder->id)
+                    ->orderBy('tanggal_produksi')
+                    ->orderBy('id')
+                    ->get();
+
+                $totalOrderQty = (int) $selectedOrder->total_qty;
+                $divisiProgress = [];
+                foreach (array_keys(Karyawan::BAGIAN_OPTIONS) as $bagianName) {
+                    $donePcs = (int) $historyRecords
+                        ->filter(fn (TargetProduksi $tp) => $tp->karyawan?->bagian === $bagianName)
+                        ->sum(fn (TargetProduksi $tp) => $tp->total_hasil_pcs);
+                    $divisiProgress[$bagianName] = [
+                        'done' => $donePcs,
+                        'quota' => $totalOrderQty,
+                        'percent' => $totalOrderQty > 0 ? min(100, (int) round(($donePcs / $totalOrderQty) * 100)) : 0,
+                    ];
+                }
+
+                $karyawanList = $historyRecords
+                    ->groupBy('karyawan_id')
+                    ->map(function ($group) {
+                        $first = $group->first();
+                        return [
+                            'nama' => $first->karyawan?->nama_lengkap ?? '-',
+                            'bagian' => $first->karyawan?->bagian ?? '-',
+                            'total_pcs' => (int) $group->sum(fn (TargetProduksi $tp) => $tp->total_hasil_pcs),
+                            'hari_kerja' => $group->pluck('tanggal_produksi')->map(fn ($d) => $d?->toDateString())->unique()->count(),
+                        ];
+                    })
+                    ->values()
+                    ->all();
+
+                $distinctDates = $historyRecords
+                    ->pluck('tanggal_produksi')
+                    ->filter()
+                    ->map(fn ($d) => $d instanceof Carbon ? $d : Carbon::parse($d))
+                    ->sortBy(fn (Carbon $d) => $d->timestamp)
+                    ->values();
+
+                $avgDivisiPct = count($divisiProgress) > 0
+                    ? round(collect($divisiProgress)->avg('percent'), 1)
+                    : 0.0;
+
+                $finishedPcs = min(
+                    (int) ($divisiProgress['Finishing']['done'] ?? 0),
+                    (int) ($divisiProgress['Tukang Press']['done'] ?? 0)
+                );
+
+                $itemBreakdown = [];
+                foreach ($selectedOrder->detailPesanans as $dpItem) {
+                    $dpRecords = $historyRecords->where('detail_pesanan_id', $dpItem->id);
+                    $dpDivisi = [];
+                    foreach (array_keys(Karyawan::BAGIAN_OPTIONS) as $bagianName) {
+                        $dpDivisi[$bagianName] = (int) $dpRecords
+                            ->filter(fn (TargetProduksi $tp) => $tp->karyawan?->bagian === $bagianName)
+                            ->sum(fn (TargetProduksi $tp) => $tp->total_hasil_pcs);
+                    }
+                    $itemBreakdown[] = [
+                        'nama_item' => $dpItem->nama_item,
+                        'kuota' => (int) $dpItem->jumlah_pesanan,
+                        'divisi' => $dpDivisi,
+                    ];
+                }
+
+                $selectedPesananHistory = [
+                    'pesanan' => $selectedOrder,
+                    'total_catatan' => $historyRecords->count(),
+                    'total_hari' => $distinctDates->map(fn (Carbon $d) => $d->toDateString())->unique()->count(),
+                    'first_date' => $distinctDates->first(),
+                    'last_date' => $distinctDates->last(),
+                    'divisi_progress' => $divisiProgress,
+                    'item_breakdown' => $itemBreakdown,
+                    'karyawan_list' => $karyawanList,
+                    'overall_progress_pct' => $avgDivisiPct,
+                    'finished_pcs' => min($totalOrderQty, $finishedPcs),
+                ];
+            }
+        }
+
+        $activeKaryawanCount = $activeInScope->pluck('karyawan_id')->unique()->count();
+        $kpiMode = 'daily';
+        if ($selectedPesananHistory !== null && $filters['bagian'] === '' && $filters['tanggal'] === '') {
+            $kpiMode = 'spk_overview';
+        } elseif ($selectedPesananHistory !== null && $filters['bagian'] !== '') {
+            $kpiMode = 'spk_division';
+        }
+
         return view('target-produksi.index', [
             'targets' => $targets,
             'karyawans' => $karyawans,
@@ -93,6 +208,9 @@ class TargetProduksiController extends Controller
             'pesanans' => $pesanans,
             'statusOptions' => TargetProduksi::STATUS_OPTIONS,
             'filters' => $filters,
+            'activeProductionDates' => $activeProductionDates,
+            'selectedPesananHistory' => $selectedPesananHistory,
+            'kpiMode' => $kpiMode,
             'stats' => [
                 'total_target' => $totalTarget,
                 'total_hasil' => $totalHasil,
@@ -100,6 +218,7 @@ class TargetProduksiController extends Controller
                 'persen_capaian' => $persenCapaian,
                 'total_bonus' => $totalBonus,
                 'total_catatan' => $allInScope->count(),
+                'karyawan_aktif_count' => $activeKaryawanCount,
             ],
         ]);
     }
@@ -174,12 +293,25 @@ class TargetProduksiController extends Controller
         $ids = $validated['ids'];
         $count = count($ids);
 
+        $affectedPesananIds = TargetProduksi::query()
+            ->whereIn('id', $ids)
+            ->with('detailPesanan:id,pesanan_id')
+            ->get()
+            ->pluck('detailPesanan.pesanan_id')
+            ->filter()
+            ->unique()
+            ->all();
+
         if ($validated['action'] === 'cancel') {
             TargetProduksi::whereIn('id', $ids)->update(['status_target' => 'dibatalkan']);
             $message = "{$count} catatan produksi terpilih berhasil dibatalkan.";
         } else {
             TargetProduksi::whereIn('id', $ids)->delete();
             $message = "{$count} catatan produksi terpilih berhasil dihapus.";
+        }
+
+        if (! empty($affectedPesananIds)) {
+            Pesanan::whereIn('id', $affectedPesananIds)->get()->each->syncProductionProgress();
         }
 
         return redirect()

@@ -81,11 +81,14 @@
                         @foreach($detailPesanans ?? [] as $dp)
                             @php
                                 $sisaPerBagian = $dp->sisaKuotaPerBagian();
+                                $realisasiPerBagian = $dp->realisasiPerBagian();
                             @endphp
                             <option
                                 value="{{ $dp->id }}"
+                                data-nama-item="{{ $dp->nama_item }}"
                                 data-kuota-total="{{ (int) $dp->jumlah_pesanan }}"
                                 data-sisa-per-bagian='@json($sisaPerBagian)'
+                                data-realisasi-per-bagian='@json($realisasiPerBagian)'
                                 data-tarif-pokok="{{ (float) $dp->tarif_borongan_pokok }}"
                                 data-tarif-bonus="{{ (float) $dp->tarif_bonus_lembur }}"
                                 {{ (string) old('detail_pesanan_id') === (string) $dp->id ? 'selected' : '' }}

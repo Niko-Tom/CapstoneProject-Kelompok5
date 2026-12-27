@@ -142,23 +142,39 @@ class DetailPesanan extends Model
     }
 
     /**
-     * Hitung sisa kuota per divisi/bagian kerja (Cutting, Penjahit, Bordir, Finishing, Tukang Press).
+     * Hitung sisa kuota per divisi/bagian kerja sesuai urutan alur produksi.
      *
      * @return array<string, int>
      */
     public function sisaKuotaPerBagian(): array
     {
         $kuota = (int) $this->jumlah_pesanan;
+        $realisasi = $this->realisasiPerBagian();
+
+        $result = [];
+        foreach ($realisasi as $bagian => $terpakai) {
+            $result[$bagian] = max(0, $kuota - $terpakai);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Hitung total pcs yang sudah terealisasi per divisi/bagian kerja.
+     *
+     * @return array<string, int>
+     */
+    public function realisasiPerBagian(): array
+    {
         $records = $this->relationLoaded('targetProduksis')
             ? $this->targetProduksis->where('status_target', '!=', 'dibatalkan')
             : $this->targetProduksis()->with('karyawan')->where('status_target', '!=', 'dibatalkan')->get();
 
         $result = [];
         foreach (array_keys(Karyawan::BAGIAN_OPTIONS) as $bagian) {
-            $terpakai = (int) $records
+            $result[$bagian] = (int) $records
                 ->filter(fn ($tp) => $tp->karyawan?->bagian === $bagian)
                 ->sum(fn ($tp) => (int) $tp->realisasi_target_pcs + (int) $tp->pcs_tambahan_lembur);
-            $result[$bagian] = max(0, $kuota - $terpakai);
         }
 
         return $result;

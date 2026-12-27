@@ -94,20 +94,34 @@ class UpdateTargetProduksiRequest extends FormRequest
             }
 
             if (! $isCancelled) {
+                $targetPcs = max(0, (int) $this->input('target_pcs', 0));
                 $normal = max(0, (int) $this->input('realisasi_target_pcs', 0));
                 $lembur = max(0, (int) $this->input('pcs_tambahan_lembur', 0));
                 $totalInput = $normal + $lembur;
 
-                if ($totalInput > 0) {
-                    $bagian = Karyawan::whereKey($karyawanId)->value('bagian');
-                    $sisaKuota = TargetProduksi::sisaKuotaDetail($detailId, $bagian, $ignoreId);
-                    if ($totalInput > $sisaKuota) {
-                        $bagianText = $bagian ? " bagian {$bagian}" : '';
-                        $v->errors()->add(
-                            'realisasi_target_pcs',
-                            "Total hasil produksi ({$totalInput} Pcs) melebihi sisa kuota{$bagianText} pada item pesanan ini ({$sisaKuota} Pcs)."
-                        );
-                    }
+                $bagian = Karyawan::whereKey($karyawanId)->value('bagian');
+                $sisaKuota = TargetProduksi::sisaKuotaDetail($detailId, $bagian, $ignoreId);
+                $bagianText = $bagian ? " bagian {$bagian}" : '';
+
+                if ($targetPcs > $sisaKuota) {
+                    $v->errors()->add(
+                        'target_pcs',
+                        "Target harian ({$targetPcs} Pcs) melebihi sisa kuota{$bagianText} pada item pesanan ini ({$sisaKuota} Pcs)."
+                    );
+                }
+
+                if ($normal > $targetPcs) {
+                    $v->errors()->add(
+                        'realisasi_target_pcs',
+                        "Hasil normal ({$normal} Pcs) tidak boleh melebihi target harian ({$targetPcs} Pcs). Kelebihan hasil silakan dicatat pada kolom Hasil Ekstra / Lembur."
+                    );
+                }
+
+                if ($totalInput > 0 && $totalInput > $sisaKuota) {
+                    $v->errors()->add(
+                        'realisasi_target_pcs',
+                        "Total hasil produksi ({$totalInput} Pcs) melebihi sisa kuota{$bagianText} pada item pesanan ini ({$sisaKuota} Pcs)."
+                    );
                 }
             }
         });
