@@ -13,7 +13,7 @@
     $metodePenyerahanOptions = $metodePenyerahanOptions ?? \App\Models\Pesanan::METODE_PENYERAHAN_OPTIONS;
     $metodeUkurOptions = $metodeUkurOptions ?? \App\Models\DetailPesanan::METODE_UKUR_OPTIONS;
     $kategoriJahitOptions = $kategoriJahitOptions ?? \App\Models\DetailPesanan::KATEGORI_JAHIT_OPTIONS;
-    $kategoriProdukOptions = $kategoriProdukOptions ?? \App\Models\KatalogProduk::KATEGORI_OPTIONS;
+    $kategoriProdukOptions = $kategoriProdukOptions ?? [];
     $pelanggans = $pelanggans ?? collect();
     $katalogProduks = $katalogProduks ?? collect();
     $nextKode = $nextKode ?? \App\Models\Pesanan::generateNextCode();

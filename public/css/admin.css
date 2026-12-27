@@ -192,6 +192,102 @@ body.admin-body.sidebar-collapsed .admin-sidebar {
     color: var(--color-indigo);
 }
 
+/* Sidebar Dropdown Submenu */
+.sidebar-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-dropdown-toggle {
+    width: 100%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-family: var(--font-body);
+    text-align: left;
+}
+
+.sidebar-link-label {
+    flex: 1;
+}
+
+.sidebar-chevron {
+    width: 15px !important;
+    height: 15px !important;
+    margin-left: auto;
+    color: #94A3B8 !important;
+    transition: transform 0.18s ease, color 0.15s ease;
+}
+
+.sidebar-group.is-open .sidebar-chevron {
+    transform: rotate(180deg);
+    color: var(--color-indigo) !important;
+}
+
+.sidebar-dropdown-toggle.is-parent-active {
+    background-color: #F8FAFC;
+    color: var(--color-indigo);
+    font-weight: 700;
+}
+
+.sidebar-dropdown-toggle.is-parent-active svg:first-child {
+    color: var(--color-indigo);
+}
+
+.sidebar-submenu {
+    display: none;
+    flex-direction: column;
+    gap: 0.12rem;
+    margin: 0.18rem 0 0.22rem 1.35rem;
+    padding-left: 0.65rem;
+    border-left: 1.5px solid var(--color-border);
+}
+
+.sidebar-group.is-open .sidebar-submenu {
+    display: flex;
+}
+
+.sidebar-sublink {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.48rem 0.7rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-subdot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: #CBD5E1;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease;
+}
+
+.sidebar-sublink:hover {
+    background-color: #F8FAFC;
+    color: var(--color-navy);
+}
+
+.sidebar-sublink:hover .sidebar-subdot {
+    background-color: var(--color-navy);
+}
+
+.sidebar-sublink.is-active {
+    background-color: var(--color-indigo-soft);
+    color: var(--color-indigo);
+    font-weight: 700;
+}
+
+.sidebar-sublink.is-active .sidebar-subdot {
+    background-color: var(--color-indigo);
+}
+
 /* Sidebar Footer */
 .sidebar-footer {
     padding: 0.9rem;

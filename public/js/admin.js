@@ -37,4 +37,14 @@ document.addEventListener('DOMContentLoaded', function () {
             closeMobileSidebar();
         }
     });
+
+    // Dropdown Submenu Sidebar (misal Katalog Produk -> Daftar Produk / Daftar Kategori)
+    document.querySelectorAll('[data-sidebar-dropdown-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const group = btn.closest('[data-sidebar-dropdown]');
+            if (!group) return;
+            const isOpen = group.classList.toggle('is-open');
+            btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+    });
 });

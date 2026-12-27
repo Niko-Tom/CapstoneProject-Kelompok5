@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Models\KatalogProduk;
+use App\Models\KategoriProduk;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateKatalogProdukRequest extends FormRequest
 {
@@ -15,8 +17,28 @@ class UpdateKatalogProdukRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $kategoriId = $this->filled('kategori_produk_id') ? (int) $this->input('kategori_produk_id') : null;
+        $kategoriNama = trim((string) $this->input('kategori', ''));
+
+        if ($kategoriId) {
+            $kat = KategoriProduk::find($kategoriId);
+            if ($kat) {
+                $kategoriNama = $kat->nama_kategori;
+            }
+        } elseif ($kategoriNama !== '') {
+            $kat = KategoriProduk::query()
+                ->whereRaw('LOWER(nama_kategori) = ?', [KategoriProduk::normalizeNama($kategoriNama)])
+                ->first();
+            if ($kat) {
+                $kategoriId = $kat->id;
+                $kategoriNama = $kat->nama_kategori;
+            }
+        }
+
         $this->merge([
             'kode_produk' => strtoupper(trim((string) $this->input('kode_produk', ''))),
+            'kategori_produk_id' => $kategoriId,
+            'kategori' => $kategoriNama,
             'nama_produk' => trim((string) $this->input('nama_produk', '')),
             'label_seri' => trim((string) $this->input('label_seri', '')) ?: null,
             'badge_unggulan' => trim((string) $this->input('badge_unggulan', '')) ?: null,
@@ -44,7 +66,8 @@ class UpdateKatalogProdukRequest extends FormRequest
                 Rule::unique('katalog_produks', 'kode_produk')->ignore($produk?->id),
             ],
             'jenis_item' => ['required', Rule::in(array_keys(KatalogProduk::JENIS_OPTIONS))],
-            'kategori' => ['required', Rule::in(array_keys(KatalogProduk::KATEGORI_OPTIONS))],
+            'kategori_produk_id' => ['nullable', 'integer'],
+            'kategori' => ['required', 'string', 'max:80'],
             'nama_produk' => ['required', 'string', 'max:120'],
             'label_seri' => ['nullable', 'string', 'max:80'],
             'badge_unggulan' => ['nullable', 'string', 'max:80'],
@@ -71,7 +94,6 @@ class UpdateKatalogProdukRequest extends FormRequest
             'jenis_item.required' => 'Jenis item katalog wajib dipilih.',
             'jenis_item.in' => 'Jenis item katalog tidak valid.',
             'kategori.required' => 'Kategori produk wajib dipilih.',
-            'kategori.in' => 'Kategori produk yang dipilih tidak valid.',
             'nama_produk.required' => 'Nama produk atau material wajib diisi.',
             'nama_produk.max' => 'Nama produk maksimal 120 karakter.',
             'deskripsi_spesifikasi.required' => 'Deskripsi & spesifikasi teknis wajib diisi.',
@@ -86,5 +108,33 @@ class UpdateKatalogProdukRequest extends FormRequest
             'foto_produk.mimes' => 'Format foto produk harus JPG, JPEG, PNG, atau WEBP.',
             'foto_produk.max' => 'Ukuran foto produk maksimal 2 MB.',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v) {
+            /** @var KatalogProduk|null $produk */
+            $produk = $this->route('katalog_produk');
+            $kategoriId = $this->input('kategori_produk_id');
+            $kat = $kategoriId ? KategoriProduk::find((int) $kategoriId) : null;
+
+            if (! $kat) {
+                $v->errors()->add('kategori', 'Kategori yang dipilih tidak ditemukan pada Daftar Kategori.');
+                return;
+            }
+
+            // Izinkan mempertahankan kategori lama meskipun sudah dinonaktifkan, tetapi tolak pindah ke kategori non-aktif baru
+            $isUnchangedCategory = $produk && (int) $produk->kategori_produk_id === (int) $kat->id;
+            if ($kat->status_aktif !== 'aktif' && ! $isUnchangedCategory) {
+                $v->errors()->add('kategori', "Kategori \"{$kat->nama_kategori}\" sedang berstatus non-aktif.");
+                return;
+            }
+
+            $jenisItem = (string) $this->input('jenis_item', '');
+            if ($jenisItem !== '' && array_key_exists($jenisItem, KatalogProduk::JENIS_OPTIONS) && $kat->jenis_item !== $jenisItem) {
+                $expectedLabel = KatalogProduk::JENIS_OPTIONS[$kat->jenis_item] ?? $kat->jenis_item;
+                $v->errors()->add('kategori', "Kategori \"{$kat->nama_kategori}\" hanya diperuntukkan bagi {$expectedLabel}.");
+            }
+        });
     }
 }

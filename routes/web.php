@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataPengukuranController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KatalogProdukController;
+use App\Http\Controllers\KategoriProdukController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\TargetProduksiController;
@@ -52,6 +53,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/pelanggan', [PelangganController::class, 'store'])->name('pelanggan.store');
     Route::put('/pelanggan/{pelanggan}', [PelangganController::class, 'update'])->name('pelanggan.update');
     Route::delete('/pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])->name('pelanggan.destroy');
+
+    // Manajemen Kategori Produk & Material
+    Route::get('/kategori-produk', [KategoriProdukController::class, 'index'])->name('kategori-produk.index');
+    Route::get('/kategori-produk/check-duplicate', [KategoriProdukController::class, 'checkDuplicate'])->name('kategori-produk.check-duplicate');
+    Route::post('/kategori-produk/bulk-action', [KategoriProdukController::class, 'bulkAction'])->name('kategori-produk.bulk-action');
+    Route::post('/kategori-produk', [KategoriProdukController::class, 'store'])->name('kategori-produk.store');
+    Route::put('/kategori-produk/{kategori_produk}', [KategoriProdukController::class, 'update'])->name('kategori-produk.update');
+    Route::delete('/kategori-produk/{kategori_produk}', [KategoriProdukController::class, 'destroy'])->name('kategori-produk.destroy');
 
     // Manajemen Katalog Produk & Material
     Route::get('/katalog-produk', [KatalogProdukController::class, 'index'])->name('katalog-produk.index');

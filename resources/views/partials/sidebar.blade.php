@@ -38,14 +38,39 @@
                 <span>Pelanggan / Instansi</span>
             </a>
 
-            <a href="{{ route('katalog-produk.index') }}"
-                class="sidebar-link {{ request()->routeIs('katalog-produk.*') ? 'is-active' : '' }}">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
-                <span>Katalog Produk</span>
-            </a>
+            @php
+                $isKatalogMenuOpen = request()->routeIs('katalog-produk.*') || request()->routeIs('kategori-produk.*');
+            @endphp
+            <div class="sidebar-group {{ $isKatalogMenuOpen ? 'is-open' : '' }}" data-sidebar-dropdown>
+                <button
+                    type="button"
+                    class="sidebar-link sidebar-dropdown-toggle {{ $isKatalogMenuOpen ? 'is-parent-active' : '' }}"
+                    aria-expanded="{{ $isKatalogMenuOpen ? 'true' : 'false' }}"
+                    data-sidebar-dropdown-toggle
+                >
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                    <span class="sidebar-link-label">Katalog Produk</span>
+                    <svg class="sidebar-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+
+                <div class="sidebar-submenu">
+                    <a href="{{ route('katalog-produk.index') }}"
+                        class="sidebar-sublink {{ request()->routeIs('katalog-produk.*') ? 'is-active' : '' }}">
+                        <span class="sidebar-subdot"></span>
+                        <span>Daftar Produk</span>
+                    </a>
+                    <a href="{{ route('kategori-produk.index') }}"
+                        class="sidebar-sublink {{ request()->routeIs('kategori-produk.*') ? 'is-active' : '' }}">
+                        <span class="sidebar-subdot"></span>
+                        <span>Daftar Kategori</span>
+                    </a>
+                </div>
+            </div>
 
 
             <a href="{{ route('pengukuran.index') }}"

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\KatalogProduk;
 use App\Models\User;
+use Database\Seeders\KategoriProdukSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -19,6 +20,8 @@ class KatalogProdukTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->seed(KategoriProdukSeeder::class);
 
         $this->admin = User::create([
             'username' => 'admin',

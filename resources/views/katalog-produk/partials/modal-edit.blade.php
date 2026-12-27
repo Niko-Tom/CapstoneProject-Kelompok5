@@ -36,10 +36,21 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="edit_kategori" class="form-label">Kategori <span class="req">*</span></label>
-                        <select id="edit_kategori" name="kategori" class="form-control" required>
-                            @foreach($kategoriOptions as $key => $label)
-                                <option value="{{ $key }}" {{ (old('_form_type') === 'edit' && old('kategori') === $key) ? 'selected' : '' }}>{{ $key }} — {{ $label }}</option>
+                        <label for="edit_kategori" class="form-label">
+                            Kategori <span class="req">*</span>
+                            <a href="{{ route('kategori-produk.index') }}" class="hint">(+ Kelola Kategori)</a>
+                        </label>
+                        <select id="edit_kategori" name="kategori_produk_id" class="form-control" required>
+                            <option value="">-- Pilih Kategori --</option>
+                            @foreach($kategoris as $kat)
+                                <option
+                                    value="{{ $kat->id }}"
+                                    data-jenis="{{ $kat->jenis_item }}"
+                                    data-status="{{ $kat->status_aktif }}"
+                                    {{ (old('_form_type') === 'edit' && (string) old('kategori_produk_id') === (string) $kat->id) ? 'selected' : '' }}
+                                >
+                                    {{ $kat->nama_kategori }}{{ $kat->is_aktif ? '' : ' (Non-Aktif)' }}
+                                </option>
                             @endforeach
                         </select>
                     </div>

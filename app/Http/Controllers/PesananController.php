@@ -6,6 +6,7 @@ use App\Http\Requests\StorePesananRequest;
 use App\Http\Requests\UpdatePesananRequest;
 use App\Models\DetailPesanan;
 use App\Models\KatalogProduk;
+use App\Models\KategoriProduk;
 use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use Illuminate\Database\Eloquent\Builder;
@@ -77,7 +78,11 @@ class PesananController extends Controller
             'metodePenyerahanOptions' => Pesanan::METODE_PENYERAHAN_OPTIONS,
             'metodeUkurOptions' => DetailPesanan::METODE_UKUR_OPTIONS,
             'kategoriJahitOptions' => DetailPesanan::KATEGORI_JAHIT_OPTIONS,
-            'kategoriProdukOptions' => KatalogProduk::KATEGORI_OPTIONS,
+            'kategoriProdukOptions' => KategoriProduk::query()
+                ->jenis('produk')
+                ->urut()
+                ->pluck('nama_kategori', 'nama_kategori')
+                ->all(),
         ]);
     }
 

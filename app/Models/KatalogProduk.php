@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -17,21 +18,11 @@ class KatalogProduk extends Model
         'material_kain' => 'Material Kain',
     ];
 
-    public const KATEGORI_OPTIONS = [
-        'Seragam Pabrik' => 'Seragam Pabrik & Operasional',
-        'Kemeja Korporat' => 'Kemeja Kerja & Eksekutif',
-        'Jaket & Windbreaker' => 'Jaket Lapangan, Bomber & Parka',
-        'Celana Kerja' => 'Celana Kerja & Chino Industri',
-        'Wearpack Safety' => 'Wearpack / Coverall K3',
-        'Polo Shirt' => 'Polo Shirt Korporat & Event',
-        'Material Kain' => 'Direktori Material Kain',
-        'Lainnya' => 'Kategori Lainnya',
-    ];
-
     protected $fillable = [
         'kode_produk',
         'slug',
         'jenis_item',
+        'kategori_produk_id',
         'nama_produk',
         'kategori',
         'label_seri',
@@ -50,6 +41,7 @@ class KatalogProduk extends Model
     ];
 
     protected $casts = [
+        'kategori_produk_id' => 'integer',
         'harga_mulai_dari' => 'decimal:2',
         'min_order_pcs' => 'integer',
         'urutan_tampil' => 'integer',
@@ -67,6 +59,28 @@ class KatalogProduk extends Model
                 $produk->slug = self::generateUniqueSlug($produk->nama_produk);
             }
         });
+
+        static::saving(function (self $produk) {
+            if (! empty($produk->kategori_produk_id)) {
+                $kat = KategoriProduk::find($produk->kategori_produk_id);
+                if ($kat) {
+                    $produk->kategori = $kat->nama_kategori;
+                }
+            } elseif (! empty($produk->kategori)) {
+                $kat = KategoriProduk::query()
+                    ->whereRaw('LOWER(nama_kategori) = ?', [KategoriProduk::normalizeNama($produk->kategori)])
+                    ->first();
+                if ($kat) {
+                    $produk->kategori_produk_id = $kat->id;
+                    $produk->kategori = $kat->nama_kategori;
+                }
+            }
+        });
+    }
+
+    public function kategoriProduk(): BelongsTo
+    {
+        return $this->belongsTo(KategoriProduk::class, 'kategori_produk_id');
     }
 
     public function detailPesanans(): HasMany
@@ -97,11 +111,19 @@ class KatalogProduk extends Model
 
     public function scopeKategori(Builder $query, ?string $kategori): Builder
     {
-        if ($kategori && array_key_exists($kategori, self::KATEGORI_OPTIONS)) {
-            return $query->where('kategori', $kategori);
+        $val = trim((string) $kategori);
+        if ($val === '') {
+            return $query;
         }
 
-        return $query;
+        if (ctype_digit($val)) {
+            return $query->where('kategori_produk_id', (int) $val);
+        }
+
+        return $query->where(function (Builder $builder) use ($val) {
+            $builder->where('kategori', $val)
+                ->orWhereHas('kategoriProduk', fn (Builder $kq) => $kq->where('nama_kategori', $val));
+        });
     }
 
     public function scopeSearch(Builder $query, ?string $keyword): Builder
