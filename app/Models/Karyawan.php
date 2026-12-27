@@ -79,4 +79,9 @@ class Karyawan extends Model
     {
         return $this->hasMany(TargetProduksi::class, 'karyawan_id');
     }
+
+    public function penggajians(): HasMany
+    {
+        return $this->hasMany(Penggajian::class, 'karyawan_id');
+    }
 }

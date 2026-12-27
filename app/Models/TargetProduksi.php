@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class TargetProduksi extends Model
 {
@@ -170,9 +171,27 @@ class TargetProduksi extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function penggajianDetail(): HasOne
+    {
+        return $this->hasOne(PenggajianDetail::class, 'target_produksi_id');
+    }
+
     public function scopeAktif(Builder $query): Builder
     {
         return $query->where('status_target', '!=', 'dibatalkan');
+    }
+
+    public function scopeBelumDigaji(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('penggajianDetail');
+    }
+
+    public function scopeSiapDigaji(Builder $query): Builder
+    {
+        return $query
+            ->aktif()
+            ->belumDigaji()
+            ->whereRaw('(realisasi_target_pcs + pcs_tambahan_lembur) > 0');
     }
 
     public function scopeTanggal(Builder $query, ?string $tanggal): Builder
@@ -263,20 +282,31 @@ class TargetProduksi extends Model
 
     public function getEstimasiGajiPokokAttribute(): float
     {
-        $tarif = (float) ($this->detailPesanan?->tarif_borongan_pokok ?? 0);
+        $tarifSpk = (float) ($this->detailPesanan?->tarif_borongan_pokok ?? 0);
+        $tarifDivisi = Penggajian::tarifUntukDivisi($tarifSpk, $this->karyawan?->bagian);
 
-        return (int) $this->realisasi_target_pcs * $tarif;
+        return round((int) $this->realisasi_target_pcs * $tarifDivisi, 2);
     }
 
     public function getEstimasiBonusLemburAttribute(): float
     {
-        $tarifBonus = (float) ($this->detailPesanan?->tarif_bonus_lembur ?? 0);
+        $tarifBonusSpk = (float) ($this->detailPesanan?->tarif_bonus_lembur ?? 0);
+        $tarifBonusDivisi = Penggajian::tarifUntukDivisi($tarifBonusSpk, $this->karyawan?->bagian);
 
-        return (int) $this->pcs_tambahan_lembur * $tarifBonus;
+        return round((int) $this->pcs_tambahan_lembur * $tarifBonusDivisi, 2);
     }
 
     public function getEstimasiTotalUpahAttribute(): float
     {
         return $this->estimasi_gaji_pokok + $this->estimasi_bonus_lembur;
+    }
+
+    public function getSudahDigajiAttribute(): bool
+    {
+        if ($this->relationLoaded('penggajianDetail')) {
+            return $this->penggajianDetail !== null;
+        }
+
+        return $this->penggajianDetail()->exists();
     }
 }

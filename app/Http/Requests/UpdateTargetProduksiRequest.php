@@ -64,6 +64,19 @@ class UpdateTargetProduksiRequest extends FormRequest
             $current = $this->route('targetProduksi');
             $ignoreId = $current?->id;
 
+            // Cegah perubahan catatan produksi yang sudah masuk slip gaji (anti ketidaksinkronan payroll)
+            if ($current) {
+                $detailSlip = $current->penggajianDetail()->with('penggajian:id,kode_slip')->first();
+                if ($detailSlip) {
+                    $kodeSlip = $detailSlip->penggajian?->kode_slip ?? 'slip gaji';
+                    $v->errors()->add(
+                        'target_pcs',
+                        "Catatan produksi ini sudah tercatat pada {$kodeSlip} sehingga tidak dapat diubah lagi. Hapus slip gaji terkait terlebih dahulu jika perlu koreksi."
+                    );
+                    return;
+                }
+            }
+
             $detailId = (int) $this->input('detail_pesanan_id');
             $karyawanId = (int) $this->input('karyawan_id');
             $tanggal = (string) $this->input('tanggal_produksi');

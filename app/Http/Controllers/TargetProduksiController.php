@@ -42,6 +42,7 @@ class TargetProduksiController extends Controller
                 'karyawan',
                 'detailPesanan.pesanan.pelanggan',
                 'detailPesanan.katalogProduk',
+                'penggajianDetail.penggajian:id,kode_slip,status_pembayaran',
             ]);
 
         $this->applyFilters($query, $filters);
@@ -54,7 +55,7 @@ class TargetProduksiController extends Controller
 
         // Hitung metrik KPI berdasarkan periode tanggal, SPK, & divisi terpilih (tidak dibatalkan)
         $statsBase = TargetProduksi::query()
-            ->with('detailPesanan')
+            ->with(['detailPesanan', 'karyawan:id,bagian'])
             ->tanggal($filters['tanggal'])
             ->pesanan($filters['pesanan_id'])
             ->bagian($filters['bagian']);
@@ -273,6 +274,15 @@ class TargetProduksiController extends Controller
     {
         $kode = $targetProduksi->kode_produksi;
         $tanggal = $targetProduksi->tanggal_produksi?->toDateString();
+
+        $detailSlip = $targetProduksi->penggajianDetail()->with('penggajian:id,kode_slip')->first();
+        if ($detailSlip) {
+            $kodeSlip = $detailSlip->penggajian?->kode_slip ?? 'slip gaji';
+            return redirect()
+                ->route('target-produksi.index', $tanggal ? ['tanggal' => $tanggal] : [])
+                ->with('error', "Catatan produksi {$kode} tidak dapat dihapus karena sudah tercatat pada {$kodeSlip}.");
+        }
+
         $targetProduksi->delete();
 
         return redirect()
@@ -291,6 +301,19 @@ class TargetProduksiController extends Controller
         ]);
 
         $ids = $validated['ids'];
+
+        $paidCount = TargetProduksi::query()
+            ->whereIn('id', $ids)
+            ->whereHas('penggajianDetail')
+            ->count();
+
+        if ($paidCount > 0) {
+            $verb = $validated['action'] === 'delete' ? 'dihapus' : 'dibatalkan';
+            return redirect()
+                ->route('target-produksi.index')
+                ->with('error', "{$paidCount} catatan produksi terpilih sudah masuk slip gaji sehingga tidak dapat {$verb}.");
+        }
+
         $count = count($ids);
 
         $affectedPesananIds = TargetProduksi::query()
