@@ -550,6 +550,15 @@
                                 <span class="status-pill {{ $statusBadgeClass }}">
                                     {{ $target->status_label }}
                                 </span>
+                                @if($target->penggajianDetail?->penggajian)
+                                    <a
+                                        href="{{ route('penggajian.show', $target->penggajianDetail->penggajian) }}"
+                                        class="prod-paid-link"
+                                        title="Lihat slip gaji {{ $target->penggajianDetail->penggajian->kode_slip }}"
+                                    >
+                                        {{ $target->penggajianDetail->penggajian->kode_slip }}
+                                    </a>
+                                @endif
                             </td>
                             <td class="col-actions">
                                 <div class="action-group">
