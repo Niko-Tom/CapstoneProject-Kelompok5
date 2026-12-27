@@ -129,6 +129,13 @@
                             <p>Bagikan target per divisi &amp; catat realisasi harian.</p>
                         </div>
                     </a>
+                    <a href="{{ route('penggajian.index') }}" class="help-step-item">
+                        <span class="help-step-num">6</span>
+                        <div>
+                            <strong>Penggajian &amp; Slip Gaji Borongan</strong>
+                            <p>Hitung upah pokok + bonus lembur &amp; cetak slip PDF.</p>
+                        </div>
+                    </a>
                 </div>
             </div>
         </div>

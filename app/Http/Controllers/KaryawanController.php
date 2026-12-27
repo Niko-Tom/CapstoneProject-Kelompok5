@@ -103,10 +103,18 @@ class KaryawanController extends Controller
         $kode = $karyawan->nomor_identitas;
 
         $targetCount = $karyawan->targetProduksis()->count();
-        if ($targetCount > 0) {
+        $gajiCount = $karyawan->penggajians()->count();
+        if ($targetCount > 0 || $gajiCount > 0) {
+            $alasan = [];
+            if ($targetCount > 0) {
+                $alasan[] = "{$targetCount} catatan target/produksi";
+            }
+            if ($gajiCount > 0) {
+                $alasan[] = "{$gajiCount} riwayat slip gaji";
+            }
             return redirect()
                 ->route('karyawan.index')
-                ->with('error', "Karyawan {$nama} ({$kode}) tidak dapat dihapus karena masih memiliki {$targetCount} catatan target/produksi. Nonaktifkan status karyawan jika sudah tidak bekerja.");
+                ->with('error', "Karyawan {$nama} ({$kode}) tidak dapat dihapus karena masih memiliki " . implode(' dan ', $alasan) . '. Nonaktifkan status karyawan jika sudah tidak bekerja.');
         }
 
         $karyawan->delete();
@@ -149,7 +157,10 @@ class KaryawanController extends Controller
             $message = "{$count} karyawan terpilih berhasil dinonaktifkan.";
         } else {
             $protectedIds = Karyawan::whereIn('id', $ids)
-                ->whereHas('targetProduksis')
+                ->where(function ($q) {
+                    $q->whereHas('targetProduksis')
+                        ->orWhereHas('penggajians');
+                })
                 ->pluck('id')
                 ->all();
 
@@ -158,7 +169,7 @@ class KaryawanController extends Controller
             if (count($deletableIds) === 0) {
                 return redirect()
                     ->route('karyawan.index')
-                    ->with('error', 'Karyawan terpilih tidak dapat dihapus karena seluruhnya masih memiliki catatan target/produksi.');
+                    ->with('error', 'Karyawan terpilih tidak dapat dihapus karena seluruhnya masih memiliki catatan produksi atau riwayat penggajian.');
             }
 
             Karyawan::whereIn('id', $deletableIds)->delete();
@@ -166,7 +177,7 @@ class KaryawanController extends Controller
             $protectedCount = count($protectedIds);
 
             $message = $protectedCount > 0
-                ? "{$deletedCount} karyawan berhasil dihapus, sedangkan {$protectedCount} karyawan dilewati karena masih memiliki catatan produksi."
+                ? "{$deletedCount} karyawan berhasil dihapus, sedangkan {$protectedCount} karyawan dilewati karena masih memiliki catatan produksi/penggajian."
                 : "{$deletedCount} karyawan terpilih berhasil dihapus.";
         }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KatalogProdukController;
 use App\Http\Controllers\KategoriProdukController;
 use App\Http\Controllers\PelangganController;
+use App\Http\Controllers\PenggajianController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\TargetProduksiController;
 use Illuminate\Support\Facades\Route;
@@ -84,4 +85,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/produksi', [TargetProduksiController::class, 'store'])->name('target-produksi.store');
     Route::put('/produksi/{targetProduksi}', [TargetProduksiController::class, 'update'])->name('target-produksi.update');
     Route::delete('/produksi/{targetProduksi}', [TargetProduksiController::class, 'destroy'])->name('target-produksi.destroy');
+
+    // Manajemen Penggajian Karyawan Borongan & Slip Gaji
+    Route::get('/penggajian', [PenggajianController::class, 'index'])->name('penggajian.index');
+    Route::get('/penggajian/export', [PenggajianController::class, 'export'])->name('penggajian.export');
+    Route::put('/penggajian/bobot-divisi', [PenggajianController::class, 'updateBobotDivisi'])->name('penggajian.bobot.update');
+    Route::post('/penggajian/generate', [PenggajianController::class, 'generate'])->name('penggajian.generate');
+    Route::post('/penggajian/bulk-action', [PenggajianController::class, 'bulkAction'])->name('penggajian.bulk-action');
+    Route::get('/penggajian/{penggajian}', [PenggajianController::class, 'show'])->name('penggajian.show');
+    Route::get('/penggajian/{penggajian}/slip', [PenggajianController::class, 'printSlip'])->name('penggajian.slip');
+    Route::put('/penggajian/{penggajian}', [PenggajianController::class, 'update'])->name('penggajian.update');
+    Route::post('/penggajian/{penggajian}/recalculate', [PenggajianController::class, 'recalculate'])->name('penggajian.recalculate');
+    Route::patch('/penggajian/{penggajian}/mark-paid', [PenggajianController::class, 'markPaid'])->name('penggajian.mark-paid');
+    Route::delete('/penggajian/{penggajian}', [PenggajianController::class, 'destroy'])->name('penggajian.destroy');
 });

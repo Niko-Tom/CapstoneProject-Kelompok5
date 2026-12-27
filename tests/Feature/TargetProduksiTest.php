@@ -247,10 +247,12 @@ class TargetProduksiTest extends TestCase
         $this->assertSame('PRD-20261216-002', $record2->kode_produksi);
         $this->assertSame('melebihi_target', $record2->status_target);
         $this->assertSame(25, $record2->total_hasil_pcs);
-        // Rumus SRS Subbab 3.4.2: gaji_pokok = 20 * 22.000 = 440.000; bonus = 5 * 3.500 = 17.500
-        $this->assertSame(440000.0, $record2->estimasi_gaji_pokok);
-        $this->assertSame(17500.0, $record2->estimasi_bonus_lembur);
-        $this->assertSame(457500.0, $record2->estimasi_total_upah);
+        // Rumus SRS Subbab 3.4.2 dengan bobot divisi Penjahit (40%):
+        // tarif_pokok_divisi = 22.000 * 40% = 8.800 -> 20 * 8.800 = 176.000
+        // tarif_bonus_divisi = 3.500 * 40% = 1.400 -> 5 * 1.400 = 7.000
+        $this->assertSame(176000.0, $record2->estimasi_gaji_pokok);
+        $this->assertSame(7000.0, $record2->estimasi_bonus_lembur);
+        $this->assertSame(183000.0, $record2->estimasi_total_upah);
     }
 
     public function test_non_aktif_karyawan_is_automatically_rejected_on_target_assignment(): void

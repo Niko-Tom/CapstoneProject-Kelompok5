@@ -46,6 +46,8 @@ class DatabaseSeeder extends Seeder
             PesananSeeder::class,
             DataPengukuranSeeder::class,
             TargetProduksiSeeder::class,
+            BobotDivisiSeeder::class,
+            PenggajianSeeder::class,
         ]);
     }
 }

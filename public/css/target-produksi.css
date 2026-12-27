@@ -1401,6 +1401,20 @@
     color: var(--color-text-muted);
 }
 
+.prod-paid-link {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.67rem;
+    font-weight: 700;
+    color: var(--color-indigo);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.prod-paid-link:hover {
+    text-decoration: underline;
+}
+
 /* Responsive */
 @media (max-width: 1120px) {
     .spk-history-divisi-grid {

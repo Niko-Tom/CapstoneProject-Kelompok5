@@ -376,7 +376,7 @@
                 </div>
 
                 <div class="detail-actions">
-                    <a href="#" class="btn btn-primary">Buka di Penggajian &rarr;</a>
+                    <a href="{{ route('penggajian.index') }}" class="btn btn-primary">Buka di Penggajian &rarr;</a>
                 </div>
             </div>
 
