@@ -20,49 +20,40 @@
         </div>
 
         <div class="modal-body">
-            <!-- Progress Produksi 4 Tahap -->
+            <!-- Progress Produksi 5 Divisi & Rincian per Model Pakaian -->
             <section class="progress-panel">
                 <div class="progress-panel-head">
-                    <span class="progress-panel-label">PROGRESS PRODUKSI</span>
-                    <span class="progress-panel-step" id="detailTahapCounter">Tahap 1 dari 4</span>
+                    <div class="progress-panel-title-wrap">
+                        <span class="progress-panel-label">PROGRESS PRODUKSI</span>
+                        <span class="progress-overall-pill" id="detailProgresOverall">0% Keseluruhan</span>
+                    </div>
+                    <a href="#" class="progress-history-link" id="detailProduksiLink">
+                        <span>Lihat Riwayat Produksi</span>
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </a>
                 </div>
 
-                <div class="progress-steps" id="detailProgressSteps">
-                    <div class="progress-step" data-step="1">
-                        <span class="step-badge">1</span>
-                        <div class="step-body">
-                            <p class="step-title">1. Potong Kain</p>
-                            <p class="step-sub" data-step-sub="1">Menunggu antrean</p>
-                        </div>
-                    </div>
+                <div class="detail-divisi-grid" id="detailDivisiProgressGrid"></div>
 
-                    <div class="progress-step" data-step="2">
-                        <span class="step-badge">2</span>
-                        <div class="step-body">
-                            <div class="step-title-row">
-                                <p class="step-title">2. Jahit Perakitan</p>
-                                <span class="step-pct" id="detailProgresPct">0%</span>
-                            </div>
-                            <div class="step-bar">
-                                <div class="step-bar-fill" id="detailProgresBar"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="progress-step" data-step="3">
-                        <span class="step-badge">3</span>
-                        <div class="step-body">
-                            <p class="step-title">3. Finishing &amp; QC</p>
-                            <p class="step-sub" data-step-sub="3">Menunggu antrean</p>
-                        </div>
-                    </div>
-
-                    <div class="progress-step" data-step="4">
-                        <span class="step-badge">4</span>
-                        <div class="step-body">
-                            <p class="step-title">4. Pengepakan &amp; Kirim</p>
-                            <p class="step-sub" data-step-sub="4">Estimasi selesai</p>
-                        </div>
+                <div class="detail-item-progress-wrap is-hidden" id="detailItemProgressWrap">
+                    <p class="detail-item-progress-label" id="detailItemProgressLabel">Rincian Progres per Model Pakaian:</p>
+                    <div class="detail-item-progress-scroll">
+                        <table class="detail-item-progress-table">
+                            <thead>
+                                <tr>
+                                    <th>Model Pakaian</th>
+                                    <th class="col-num">Kuota</th>
+                                    <th class="col-num">Cutting</th>
+                                    <th class="col-num">Bordir</th>
+                                    <th class="col-num">Penjahit</th>
+                                    <th class="col-num">Finishing</th>
+                                    <th class="col-num">Tukang Press</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detailItemProgressBody"></tbody>
+                        </table>
                     </div>
                 </div>
             </section>

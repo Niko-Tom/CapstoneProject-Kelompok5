@@ -202,4 +202,60 @@ class Pesanan extends Model
 
         return $prefix . str_pad((string) ($maxNumber + 1), 4, '0', STR_PAD_LEFT);
     }
+
+    /**
+     * Sinkronkan progres_persen & tahap_produksi pesanan dari realisasi TargetProduksi.
+     */
+    public function syncProductionProgress(): void
+    {
+        if ($this->status_pesanan === 'dibatalkan') {
+            return;
+        }
+
+        $totalQty = (int) $this->detailPesanans()->sum('jumlah_pesanan');
+        if ($totalQty <= 0) {
+            return;
+        }
+
+        $records = TargetProduksi::query()
+            ->with('karyawan:id,bagian')
+            ->aktif()
+            ->pesanan((string) $this->id)
+            ->get();
+
+        if ($records->isEmpty()) {
+            return;
+        }
+
+        $divisiDone = [];
+        $divisiPct = [];
+        foreach (array_keys(Karyawan::BAGIAN_OPTIONS) as $bagian) {
+            $done = (int) $records
+                ->filter(fn (TargetProduksi $tp) => $tp->karyawan?->bagian === $bagian)
+                ->sum(fn (TargetProduksi $tp) => $tp->total_hasil_pcs);
+            $divisiDone[$bagian] = $done;
+            $divisiPct[$bagian] = min(100, (int) round(($done / $totalQty) * 100));
+        }
+
+        $avgPct = (int) round(array_sum($divisiPct) / count($divisiPct));
+
+        if ($this->status_pesanan === 'dikirim') {
+            $tahap = 'terkirim';
+        } elseif ($avgPct >= 100) {
+            $tahap = 'siap_kirim';
+        } elseif (($divisiDone['Finishing'] ?? 0) > 0 || ($divisiDone['Tukang Press'] ?? 0) > 0) {
+            $tahap = 'finishing_qc';
+        } elseif (($divisiDone['Penjahit'] ?? 0) > 0) {
+            $tahap = 'jahit_perakitan';
+        } elseif (($divisiDone['Cutting'] ?? 0) > 0 || ($divisiDone['Bordir'] ?? 0) > 0) {
+            $tahap = 'potong_kain';
+        } else {
+            $tahap = $this->tahap_produksi ?: 'menunggu_ukur';
+        }
+
+        $this->updateQuietly([
+            'progres_persen' => $avgPct,
+            'tahap_produksi' => $tahap,
+        ]);
+    }
 }

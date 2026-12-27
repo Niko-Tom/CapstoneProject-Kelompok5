@@ -20,7 +20,51 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    document.getElementById('btnOpenCreateKatalog')?.addEventListener('click', () => openModal(modalCreate));
+    const createJenisSelect = document.getElementById('create_jenis_item');
+    const createKategoriSelect = document.getElementById('create_kategori');
+    const editJenisSelect = document.getElementById('edit_jenis_item');
+    const editKategoriSelect = document.getElementById('edit_kategori');
+
+    const syncKategoriOptionsByJenis = (jenisSelect, kategoriSelect, keepValue = '') => {
+        if (!jenisSelect || !kategoriSelect) return;
+        const selectedJenis = jenisSelect.value;
+        const currentVal = keepValue || kategoriSelect.value;
+        let currentStillValid = false;
+
+        Array.from(kategoriSelect.options).forEach((opt) => {
+            if (!opt.value) {
+                opt.hidden = false;
+                opt.disabled = false;
+                return;
+            }
+            const optJenis = opt.getAttribute('data-jenis');
+            const optStatus = opt.getAttribute('data-status') || 'aktif';
+            const matchesJenis = !optJenis || optJenis === selectedJenis;
+            const allowedStatus = optStatus === 'aktif' || opt.value === String(currentVal);
+            const visible = matchesJenis && allowedStatus;
+
+            opt.hidden = !visible;
+            opt.disabled = !visible;
+
+            if (visible && opt.value === String(currentVal)) {
+                currentStillValid = true;
+            }
+        });
+
+        if (currentStillValid) {
+            kategoriSelect.value = String(currentVal);
+        } else {
+            kategoriSelect.value = '';
+        }
+    };
+
+    createJenisSelect?.addEventListener('change', () => syncKategoriOptionsByJenis(createJenisSelect, createKategoriSelect));
+    editJenisSelect?.addEventListener('change', () => syncKategoriOptionsByJenis(editJenisSelect, editKategoriSelect));
+
+    document.getElementById('btnOpenCreateKatalog')?.addEventListener('click', () => {
+        syncKategoriOptionsByJenis(createJenisSelect, createKategoriSelect);
+        openModal(modalCreate);
+    });
 
     document.querySelectorAll('.js-close-modal').forEach((btn) => {
         btn.addEventListener('click', closeAllModals);
@@ -38,8 +82,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Auto-open modal on validation error
     const initialModal = root?.dataset.openModal;
-    if (initialModal === 'create') openModal(modalCreate);
-    if (initialModal === 'edit') openModal(modalEdit);
+    if (initialModal === 'create') {
+        syncKategoriOptionsByJenis(createJenisSelect, createKategoriSelect);
+        openModal(modalCreate);
+    }
+    if (initialModal === 'edit') {
+        syncKategoriOptionsByJenis(editJenisSelect, editKategoriSelect);
+        openModal(modalEdit);
+    }
 
     // Populate Edit Modal
     document.querySelectorAll('.js-edit-katalog').forEach((btn) => {
@@ -51,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (editActionInput) editActionInput.value = tr.dataset.updateUrl;
 
             document.getElementById('edit_jenis_item').value = tr.dataset.jenis;
-            document.getElementById('edit_kategori').value = tr.dataset.kategori;
+            syncKategoriOptionsByJenis(editJenisSelect, editKategoriSelect, tr.dataset.kategoriId || '');
             document.getElementById('edit_nama_produk').value = tr.dataset.nama;
             document.getElementById('edit_kode_produk').value = tr.dataset.kode;
             document.getElementById('edit_label_seri').value = tr.dataset.labelSeri;

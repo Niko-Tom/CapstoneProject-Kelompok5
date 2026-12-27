@@ -649,6 +649,20 @@
     white-space: nowrap;
 }
 
+.pesanan-prod-link {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--color-royal);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.pesanan-prod-link:hover {
+    text-decoration: underline;
+}
+
 /* Row Actions */
 .action-group {
     display: inline-flex;
@@ -1765,6 +1779,192 @@
     flex-shrink: 0;
 }
 
+/* Progress Produksi 5 Divisi & Rincian per Item pada Modal Detail Pesanan */
+.progress-panel-title-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.progress-overall-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.16rem 0.58rem;
+    border-radius: 9999px;
+    background-color: #EEF2FF;
+    border: 1px solid #C7D2FE;
+    color: var(--color-indigo);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.progress-history-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background-color: #FFFFFF;
+    color: var(--color-royal);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.progress-history-link:hover {
+    background-color: #EFF6FF;
+    border-color: #BFDBFE;
+}
+
+.progress-history-link svg {
+    width: 13px;
+    height: 13px;
+}
+
+.detail-divisi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+.detail-div-card {
+    padding: 0.65rem 0.75rem;
+    border-radius: 10px;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.34rem;
+}
+
+.detail-div-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+}
+
+.detail-div-name {
+    font-size: 0.73rem;
+    font-weight: 700;
+    color: var(--color-navy);
+}
+
+.detail-div-pct {
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--color-indigo);
+}
+
+.detail-div-bar {
+    width: 100%;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: #E2E8F0;
+    overflow: hidden;
+}
+
+.detail-div-bar-fill {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: 9999px;
+    background-color: var(--color-royal);
+    transition: width 0.25s ease;
+}
+
+.detail-div-bar-fill.is-complete {
+    background-color: var(--color-emerald);
+}
+
+.detail-div-qty {
+    font-size: 0.69rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.detail-item-progress-wrap {
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.detail-item-progress-label {
+    margin: 0;
+    font-size: 0.73rem;
+    font-weight: 700;
+    color: var(--color-text-secondary);
+}
+
+.detail-item-progress-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background-color: #FFFFFF;
+}
+
+.detail-item-progress-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.73rem;
+}
+
+.detail-item-progress-table th {
+    padding: 0.48rem 0.65rem;
+    background-color: #F8FAFC;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.detail-item-progress-table td {
+    padding: 0.48rem 0.65rem;
+    border-bottom: 1px solid var(--color-border-soft);
+    color: var(--color-navy);
+    white-space: nowrap;
+}
+
+.detail-item-progress-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.detail-item-progress-table .col-num {
+    text-align: right;
+}
+
+.detail-item-prog-name {
+    font-weight: 600;
+    color: var(--color-navy);
+}
+
+.detail-item-qty-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.13rem 0.46rem;
+    border-radius: 9999px;
+    background-color: #F1F5F9;
+    color: var(--color-text-secondary);
+    font-size: 0.69rem;
+    font-weight: 700;
+}
+
+.detail-item-qty-pill.is-complete {
+    background-color: var(--color-emerald-bg);
+    color: var(--color-emerald-text);
+}
+
 .is-hidden {
     display: none !important;
 }
@@ -1780,7 +1980,8 @@
         grid-template-columns: 1fr;
     }
 
-    .progress-steps {
+    .progress-steps,
+    .detail-divisi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
@@ -1790,7 +1991,8 @@
     .form-grid-2,
     .form-grid-3,
     .delivery-grid,
-    .progress-steps {
+    .progress-steps,
+    .detail-divisi-grid {
         grid-template-columns: 1fr;
     }
 

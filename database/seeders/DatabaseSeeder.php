@@ -41,9 +41,11 @@ class DatabaseSeeder extends Seeder
         $this->call([
             KaryawanSeeder::class,
             PelangganSeeder::class,
+            KategoriProdukSeeder::class,
             KatalogProdukSeeder::class,
             PesananSeeder::class,
             DataPengukuranSeeder::class,
+            TargetProduksiSeeder::class,
         ]);
     }
 }

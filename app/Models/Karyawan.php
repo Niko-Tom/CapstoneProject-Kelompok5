@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Karyawan extends Model
 {
@@ -11,10 +12,10 @@ class Karyawan extends Model
 
     public const BAGIAN_OPTIONS = [
         'Cutting' => 'Pemotongan Pola & Kain',
+        'Bordir' => 'Bordir Komputer & Logo',
         'Penjahit' => 'Produksi Jahit (Sewing)',
         'Finishing' => 'Quality Control & Kemas',
         'Tukang Press' => 'Setrika Uap & Press',
-        'Bordir' => 'Bordir Komputer & Logo',
     ];
 
     protected $fillable = [
@@ -72,5 +73,10 @@ class Karyawan extends Model
         }
 
         return 'KRY-' . str_pad((string) ($maxNumber + 1), 3, '0', STR_PAD_LEFT);
+    }
+
+    public function targetProduksis(): HasMany
+    {
+        return $this->hasMany(TargetProduksi::class, 'karyawan_id');
     }
 }

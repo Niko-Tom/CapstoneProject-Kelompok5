@@ -4,6 +4,18 @@
 @section('page_title', 'Dashboard Operasional & Ringkasan Produksi')
 
 @section('content')
+@php
+    $activeDate = $selectedDate ?? now()->startOfDay();
+    $selectedTanggalVal = $selectedTanggal ?? $activeDate->toDateString();
+    $prevDate = $activeDate->copy()->subDay()->toDateString();
+    $nextDate = $activeDate->copy()->addDay()->toDateString();
+    $isToday = $activeDate->isToday();
+    $dateLabel = $isToday
+        ? 'Hari ini • ' . $activeDate->translatedFormat('l, d M Y')
+        : $activeDate->translatedFormat('l, d M Y');
+    $bagianQuery = ($bagianFilter ?? '') !== '' ? ['bagian' => $bagianFilter] : [];
+@endphp
+
 <div class="dashboard-stack">
 
     <section class="welcome-banner">
@@ -20,7 +32,7 @@
         <div>
             <span class="status-badge">
                 <span class="status-badge-dot"></span>
-                <span>Sistem Operasional Aktif</span>
+                <span>{{ now()->translatedFormat('l, d M Y') }} &bull; WIB</span>
             </span>
         </div>
     </section>
@@ -91,11 +103,175 @@
         </a>
     </section>
 
+    <!-- Panel 1: Ringkasan Aktivitas Produksi Harian Karyawan (Dinamis + Pilih Tanggal) -->
     <section class="panel-card">
         <div class="panel-header-row">
             <div>
-                <h2 class="panel-title">Ringkasan Aktivitas Produksi</h2>
-                <p class="panel-subtitle">Pemantauan perkembangan Surat Perintah Kerja terbaru beserta progres data pengukuran.</p>
+                <h2 class="panel-title">Aktivitas Produksi Harian Karyawan</h2>
+                <p class="panel-subtitle">
+                    Pantau siapa saja karyawan yang bertugas, target harian, dan hasil kerja pada <strong>{{ $activeDate->translatedFormat('l, d F Y') }}</strong>.
+                </p>
+            </div>
+
+            <div class="dash-prod-controls">
+                <form action="{{ route('dashboard') }}" method="GET" class="dash-prod-filter-form" id="dashboardProdFilterForm">
+                    <input type="hidden" name="tanggal" id="dashboardTanggalHidden" value="{{ $selectedTanggalVal }}">
+
+                    @include('partials.calendar-picker', [
+                        'pickerId' => 'dashboardCalendarPicker',
+                        'formId' => 'dashboardProdFilterForm',
+                        'inputId' => 'dashboardTanggalHidden',
+                        'selectedDate' => $selectedTanggalVal,
+                        'displayLabel' => $dateLabel,
+                        'prevUrl' => route('dashboard', array_merge(['tanggal' => $prevDate], $bagianQuery)),
+                        'nextUrl' => route('dashboard', array_merge(['tanggal' => $nextDate], $bagianQuery)),
+                        'activeDates' => $activeProductionDates ?? [],
+                        'size' => 'sm',
+                    ])
+
+                    <select name="bagian" class="dash-filter-select js-dash-auto-submit" aria-label="Filter bagian karyawan">
+                        <option value="">Semua Bagian</option>
+                        @foreach($bagianOptions ?? \App\Models\Karyawan::BAGIAN_OPTIONS as $bagKey => $bagDesc)
+                            <option value="{{ $bagKey }}" {{ ($bagianFilter ?? '') === $bagKey ? 'selected' : '' }}>
+                                {{ $bagKey }}
+                            </option>
+                        @endforeach
+                    </select>
+                </form>
+
+                @if(! $isToday)
+                    <a href="{{ route('dashboard', $bagianQuery) }}" class="panel-action-link panel-action-link--muted">
+                        <span>Hari Ini</span>
+                    </a>
+                @endif
+
+                <a href="{{ route('target-produksi.index', array_merge(['tanggal' => $selectedTanggalVal], $bagianQuery)) }}" class="panel-action-link">
+                    <span>Kelola di Produksi</span>
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
+        </div>
+
+        <div class="dash-prod-summary-grid">
+            <div class="dash-mini-stat">
+                <span class="dash-mini-label">Karyawan Bertugas</span>
+                <p class="dash-mini-value">{{ number_format($produksiStats['karyawan_bertugas'] ?? 0, 0, ',', '.') }} <span>Orang</span></p>
+                <span class="dash-mini-sub">{{ number_format($produksiStats['total_catatan'] ?? 0, 0, ',', '.') }} catatan penugasan</span>
+            </div>
+
+            <div class="dash-mini-stat">
+                <span class="dash-mini-label">Target Harian</span>
+                <p class="dash-mini-value">{{ number_format($produksiStats['total_target'] ?? 0, 0, ',', '.') }} <span>Pcs</span></p>
+                <span class="dash-mini-sub">{{ ($bagianFilter ?? '') !== '' ? 'Khusus divisi ' . $bagianFilter : 'Seluruh divisi kerja' }}</span>
+            </div>
+
+            <div class="dash-mini-stat">
+                <span class="dash-mini-label">Realisasi Hasil</span>
+                <p class="dash-mini-value dash-mini-value--emerald">
+                    {{ number_format($produksiStats['total_hasil'] ?? 0, 0, ',', '.') }} <span>Pcs</span>
+                </p>
+                <span class="dash-mini-sub">{{ $produksiStats['persen_capaian'] ?? 0 }}% dari target harian</span>
+            </div>
+
+            <div class="dash-mini-stat">
+                <span class="dash-mini-label">Hasil Ekstra &amp; Status</span>
+                <p class="dash-mini-value dash-mini-value--indigo">
+                    {{ ($produksiStats['total_ekstra'] ?? 0) > 0 ? '+' : '' }}{{ number_format($produksiStats['total_ekstra'] ?? 0, 0, ',', '.') }} <span>Pcs</span>
+                </p>
+                <span class="dash-mini-sub">
+                    {{ number_format($produksiStats['jumlah_tercapai'] ?? 0, 0, ',', '.') }} tercapai &bull; {{ number_format($produksiStats['jumlah_menunggu'] ?? 0, 0, ',', '.') }} menunggu
+                </span>
+            </div>
+        </div>
+
+        @if(isset($produksiRecords) && $produksiRecords->isNotEmpty())
+            <div class="dash-table-wrap">
+                <table class="dash-orders-table">
+                    <thead>
+                        <tr>
+                            <th>Karyawan &amp; Bagian</th>
+                            <th>SPK / Instansi</th>
+                            <th>Model Pakaian</th>
+                            <th>Target</th>
+                            <th>Normal</th>
+                            <th>Ekstra</th>
+                            <th>Total</th>
+                            <th>Status Capaian</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($produksiRecords as $rec)
+                            @php
+                                $recDetail = $rec->detailPesanan;
+                                $recPesanan = $recDetail?->pesanan;
+                                $recKry = $rec->karyawan;
+                                $recStatusClass = match ($rec->status_target) {
+                                    'melebihi_target' => 'dash-prod-pill--exceed',
+                                    'tercapai' => 'dash-prod-pill--achieved',
+                                    'kurang_dari_target' => 'dash-prod-pill--below',
+                                    'dibatalkan' => 'dash-prod-pill--cancelled',
+                                    default => 'dash-prod-pill--pending',
+                                };
+                            @endphp
+                            <tr>
+                                <td>
+                                    <p class="dash-instansi-name">{{ $recKry?->nama_lengkap ?? '-' }}</p>
+                                    <p class="dash-instansi-sub">
+                                        {{ $recKry?->nomor_identitas ?? '-' }} &bull; <strong>{{ $recKry?->bagian ?? '-' }}</strong>
+                                    </p>
+                                </td>
+                                <td>
+                                    @if($recPesanan)
+                                        <a href="{{ route('target-produksi.index', ['tanggal' => $selectedTanggalVal, 'pesanan_id' => $recPesanan->id]) }}" class="dash-spk-link">
+                                            {{ $recPesanan->kode_pesanan }}
+                                        </a>
+                                    @else
+                                        <span>-</span>
+                                    @endif
+                                    <p class="dash-instansi-sub">{{ $recPesanan?->pelanggan?->nama_instansi ?? '-' }}</p>
+                                </td>
+                                <td class="dash-items-cell">{{ $recDetail?->nama_item ?? '-' }}</td>
+                                <td class="dash-qty-cell">{{ number_format($rec->target_pcs, 0, ',', '.') }} Pcs</td>
+                                <td class="dash-qty-cell">{{ number_format($rec->realisasi_target_pcs, 0, ',', '.') }} Pcs</td>
+                                <td class="dash-qty-cell">
+                                    @if($rec->pcs_tambahan_lembur > 0)
+                                        <span class="dash-extra-pill">+{{ number_format($rec->pcs_tambahan_lembur, 0, ',', '.') }} Pcs</span>
+                                    @else
+                                        <span class="dash-muted-zero">0 Pcs</span>
+                                    @endif
+                                </td>
+                                <td class="dash-qty-cell">{{ number_format($rec->total_hasil_pcs, 0, ',', '.') }} Pcs</td>
+                                <td>
+                                    <span class="dash-status-pill {{ $recStatusClass }}">
+                                        {{ $rec->status_label }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="empty-state empty-state--with-action">
+                <p>Belum ada catatan produksi karyawan pada <strong>{{ $activeDate->translatedFormat('l, d F Y') }}</strong>{{ ($bagianFilter ?? '') !== '' ? ' untuk bagian ' . $bagianFilter : '' }}.</p>
+                <a href="{{ route('target-produksi.index', ['tanggal' => $selectedTanggalVal]) }}" class="panel-action-link">
+                    <span>Catat Produksi untuk Tanggal Ini</span>
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
+        @endif
+    </section>
+
+    <!-- Panel 2: Pantauan Pesanan B2B Terbaru (SPK) -->
+    <section class="panel-card">
+        <div class="panel-header-row">
+            <div>
+                <h2 class="panel-title">Pantauan Pesanan B2B Terbaru (SPK)</h2>
+                <p class="panel-subtitle">Ringkasan 5 pesanan instansi terbaru beserta keterhubungan data pengukuran dan catatan produksi.</p>
             </div>
             <a href="{{ route('pesanan.index') }}" class="panel-action-link">
                 <span>Kelola Semua Pesanan</span>
@@ -115,8 +291,9 @@
                             <th>Rincian Busana</th>
                             <th>Total Qty</th>
                             <th>Data Ukuran</th>
+                            <th>Produksi</th>
                             <th>Tenggat</th>
-                            <th>Status</th>
+                            <th>Status Pesanan</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -127,6 +304,7 @@
                                     $itemNames .= ' (+' . ($pesanan->detailPesanans->count() - 2) . ')';
                                 }
                                 $measuredCount = (int) $pesanan->detailPesanans->sum('data_pengukurans_count');
+                                $prodCount = (int) $pesanan->detailPesanans->sum('produksi_aktif_count');
                             @endphp
                             <tr>
                                 <td>
@@ -145,7 +323,12 @@
                                         {{ number_format($measuredCount, 0, ',', '.') }} Terukur
                                     </a>
                                 </td>
-                                <td class="dash-date-cell">{{ $pesanan->deadline_produksi ? $pesanan->deadline_produksi->format('d M Y') : '-' }}</td>
+                                <td>
+                                    <a href="{{ route('target-produksi.index', ['tanggal' => 'all', 'pesanan_id' => $pesanan->id]) }}" class="dash-prod-link" title="Lihat seluruh riwayat produksi {{ $pesanan->kode_pesanan }}">
+                                        Riwayat ({{ number_format($prodCount, 0, ',', '.') }}) &rarr;
+                                    </a>
+                                </td>
+                                <td class="dash-date-cell">{{ $pesanan->deadline_produksi ? $pesanan->deadline_produksi->translatedFormat('d M Y') : '-' }}</td>
                                 <td>
                                     <span class="dash-status-pill dash-status-pill--{{ $pesanan->status_pesanan }}">
                                         {{ $pesanan->status_label }}
@@ -158,7 +341,7 @@
             </div>
         @else
             <div class="empty-state">
-                Belum ada data pesanan atau aktivitas produksi yang tercatat saat ini.
+                Belum ada data pesanan yang tercatat saat ini.
             </div>
         @endif
     </section>

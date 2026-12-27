@@ -38,14 +38,39 @@
                 <span>Pelanggan / Instansi</span>
             </a>
 
-            <a href="{{ route('katalog-produk.index') }}"
-                class="sidebar-link {{ request()->routeIs('katalog-produk.*') ? 'is-active' : '' }}">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
-                <span>Katalog Produk</span>
-            </a>
+            @php
+                $isKatalogMenuOpen = request()->routeIs('katalog-produk.*') || request()->routeIs('kategori-produk.*');
+            @endphp
+            <div class="sidebar-group {{ $isKatalogMenuOpen ? 'is-open' : '' }}" data-sidebar-dropdown>
+                <button
+                    type="button"
+                    class="sidebar-link sidebar-dropdown-toggle {{ $isKatalogMenuOpen ? 'is-parent-active' : '' }}"
+                    aria-expanded="{{ $isKatalogMenuOpen ? 'true' : 'false' }}"
+                    data-sidebar-dropdown-toggle
+                >
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                    <span class="sidebar-link-label">Katalog Produk</span>
+                    <svg class="sidebar-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+
+                <div class="sidebar-submenu">
+                    <a href="{{ route('katalog-produk.index') }}"
+                        class="sidebar-sublink {{ request()->routeIs('katalog-produk.*') ? 'is-active' : '' }}">
+                        <span class="sidebar-subdot"></span>
+                        <span>Daftar Produk</span>
+                    </a>
+                    <a href="{{ route('kategori-produk.index') }}"
+                        class="sidebar-sublink {{ request()->routeIs('kategori-produk.*') ? 'is-active' : '' }}">
+                        <span class="sidebar-subdot"></span>
+                        <span>Daftar Kategori</span>
+                    </a>
+                </div>
+            </div>
 
 
             <a href="{{ route('pengukuran.index') }}"
@@ -57,7 +82,8 @@
                 <span>Data Pengukuran</span>
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ route('target-produksi.index') }}"
+                class="sidebar-link {{ request()->routeIs('target-produksi.*') ? 'is-active' : '' }}">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                         d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -117,15 +143,15 @@
         </div>
 
         <div class="sidebar-footer-actions">
-            <a href="{{ route('dashboard') }}" class="btn-sidebar-settings">
+            <button type="button" class="btn-sidebar-settings" data-open-account-modal>
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                         d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                         d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
-                <span>Pengaturan</span>
-            </a>
+                <span>Info Akun</span>
+            </button>
 
             <form action="{{ route('logout') }}" method="POST">
                 @csrf

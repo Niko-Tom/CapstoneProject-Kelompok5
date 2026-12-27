@@ -101,6 +101,14 @@ class KaryawanController extends Controller
     {
         $nama = $karyawan->nama_lengkap;
         $kode = $karyawan->nomor_identitas;
+
+        $targetCount = $karyawan->targetProduksis()->count();
+        if ($targetCount > 0) {
+            return redirect()
+                ->route('karyawan.index')
+                ->with('error', "Karyawan {$nama} ({$kode}) tidak dapat dihapus karena masih memiliki {$targetCount} catatan target/produksi. Nonaktifkan status karyawan jika sudah tidak bekerja.");
+        }
+
         $karyawan->delete();
 
         return redirect()
@@ -140,8 +148,26 @@ class KaryawanController extends Controller
             Karyawan::whereIn('id', $ids)->update(['status' => 'non-aktif']);
             $message = "{$count} karyawan terpilih berhasil dinonaktifkan.";
         } else {
-            Karyawan::whereIn('id', $ids)->delete();
-            $message = "{$count} karyawan terpilih berhasil dihapus.";
+            $protectedIds = Karyawan::whereIn('id', $ids)
+                ->whereHas('targetProduksis')
+                ->pluck('id')
+                ->all();
+
+            $deletableIds = array_values(array_diff($ids, $protectedIds));
+
+            if (count($deletableIds) === 0) {
+                return redirect()
+                    ->route('karyawan.index')
+                    ->with('error', 'Karyawan terpilih tidak dapat dihapus karena seluruhnya masih memiliki catatan target/produksi.');
+            }
+
+            Karyawan::whereIn('id', $deletableIds)->delete();
+            $deletedCount = count($deletableIds);
+            $protectedCount = count($protectedIds);
+
+            $message = $protectedCount > 0
+                ? "{$deletedCount} karyawan berhasil dihapus, sedangkan {$protectedCount} karyawan dilewati karena masih memiliki catatan produksi."
+                : "{$deletedCount} karyawan terpilih berhasil dihapus.";
         }
 
         return redirect()

@@ -6,6 +6,7 @@ use App\Http\Requests\StorePesananRequest;
 use App\Http\Requests\UpdatePesananRequest;
 use App\Models\DetailPesanan;
 use App\Models\KatalogProduk;
+use App\Models\KategoriProduk;
 use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,7 +30,18 @@ class PesananController extends Controller
         ];
 
         $query = Pesanan::query()
-            ->with(['pelanggan', 'detailPesanans.katalogProduk', 'creator']);
+            ->with([
+                'pelanggan',
+                'detailPesanans' => fn ($dq) => $dq
+                    ->with([
+                        'katalogProduk',
+                        'targetProduksis' => fn ($tq) => $tq
+                            ->where('status_target', '!=', 'dibatalkan')
+                            ->with('karyawan:id,bagian'),
+                    ])
+                    ->withCount(['targetProduksis as produksi_aktif_count' => fn ($tq) => $tq->where('status_target', '!=', 'dibatalkan')]),
+                'creator',
+            ]);
 
         $this->applyFilters($query, $filters);
 
@@ -77,7 +89,11 @@ class PesananController extends Controller
             'metodePenyerahanOptions' => Pesanan::METODE_PENYERAHAN_OPTIONS,
             'metodeUkurOptions' => DetailPesanan::METODE_UKUR_OPTIONS,
             'kategoriJahitOptions' => DetailPesanan::KATEGORI_JAHIT_OPTIONS,
-            'kategoriProdukOptions' => KatalogProduk::KATEGORI_OPTIONS,
+            'kategoriProdukOptions' => KategoriProduk::query()
+                ->jenis('produk')
+                ->urut()
+                ->pluck('nama_kategori', 'nama_kategori')
+                ->all(),
         ]);
     }
 
@@ -187,6 +203,13 @@ class PesananController extends Controller
     public function destroy(Pesanan $pesanan): RedirectResponse
     {
         $kode = $pesanan->kode_pesanan;
+        $hasProduction = $pesanan->detailPesanans()->whereHas('targetProduksis')->exists();
+        if ($hasProduction) {
+            return redirect()
+                ->route('pesanan.index')
+                ->with('error', "Pesanan {$kode} tidak dapat dihapus karena sudah memiliki catatan target/hasil produksi. Ubah status pesanan menjadi Dibatalkan jika perlu.");
+        }
+
         $pesanan->delete();
 
         return redirect()
@@ -227,11 +250,30 @@ class PesananController extends Controller
                 ->with('success', "{$count} pesanan berhasil ditandai Selesai.");
         }
 
-        Pesanan::whereIn('id', $ids)->delete();
+        $protectedIds = Pesanan::whereIn('id', $ids)
+            ->whereHas('detailPesanans.targetProduksis')
+            ->pluck('id')
+            ->all();
+
+        $deletableIds = array_values(array_diff($ids, $protectedIds));
+
+        if (count($deletableIds) === 0) {
+            return redirect()
+                ->route('pesanan.index')
+                ->with('error', 'Pesanan terpilih tidak dapat dihapus karena seluruhnya sudah memiliki catatan target/hasil produksi.');
+        }
+
+        Pesanan::whereIn('id', $deletableIds)->delete();
+        $deletedCount = count($deletableIds);
+        $protectedCount = count($protectedIds);
+
+        $message = $protectedCount > 0
+            ? "{$deletedCount} pesanan berhasil dihapus, sedangkan {$protectedCount} pesanan dilewati karena sudah memiliki catatan produksi."
+            : "{$deletedCount} pesanan terpilih berhasil dihapus.";
 
         return redirect()
             ->route('pesanan.index')
-            ->with('success', "{$count} pesanan terpilih berhasil dihapus.");
+            ->with('success', $message);
     }
 
     public function export(Request $request): StreamedResponse

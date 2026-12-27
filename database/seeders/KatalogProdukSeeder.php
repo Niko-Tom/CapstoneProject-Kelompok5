@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\KatalogProduk;
+use App\Models\KategoriProduk;
 use Illuminate\Database\Seeder;
 
 class KatalogProdukSeeder extends Seeder
@@ -255,7 +256,13 @@ class KatalogProdukSeeder extends Seeder
             ],
         ];
 
+        $kategoriMap = KategoriProduk::query()
+            ->pluck('id', 'nama_kategori')
+            ->all();
+
         foreach ($items as $item) {
+            $item['kategori_produk_id'] = $kategoriMap[$item['kategori']] ?? null;
+
             KatalogProduk::updateOrCreate(
                 ['kode_produk' => $item['kode_produk']],
                 $item

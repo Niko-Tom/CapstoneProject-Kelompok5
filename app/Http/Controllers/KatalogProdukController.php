@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreKatalogProdukRequest;
 use App\Http\Requests\UpdateKatalogProdukRequest;
 use App\Models\KatalogProduk;
+use App\Models\KategoriProduk;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -21,6 +22,7 @@ class KatalogProdukController extends Controller
         $status = (string) $request->query('status', '');
 
         $query = KatalogProduk::query()
+            ->with('kategoriProduk')
             ->search($search)
             ->kategori($kategori)
             ->urut();
@@ -35,6 +37,9 @@ class KatalogProdukController extends Controller
 
         $produks = $query->paginate(10)->withQueryString();
 
+        $kategoris = KategoriProduk::query()->urut()->get();
+        $kategorisAktif = $kategoris->where('status_aktif', 'aktif')->values();
+
         $stats = [
             'total' => KatalogProduk::count(),
             'produk' => KatalogProduk::produk()->count(),
@@ -47,7 +52,8 @@ class KatalogProdukController extends Controller
             'produks' => $produks,
             'stats' => $stats,
             'jenisOptions' => KatalogProduk::JENIS_OPTIONS,
-            'kategoriOptions' => KatalogProduk::KATEGORI_OPTIONS,
+            'kategoris' => $kategoris,
+            'kategorisAktif' => $kategorisAktif,
             'filters' => [
                 'q' => $search,
                 'jenis_item' => $jenisItem,
