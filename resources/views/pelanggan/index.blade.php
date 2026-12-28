@@ -17,10 +17,10 @@
     <!-- Header Halaman -->
     <header class="page-header">
         <div>
-            <p class="page-eyebrow">DIREKTORI KLIEN &bull; CV PRASTY MANDIRI</p>
+            <p class="page-eyebrow">OPERASIONAL / PELANGGAN</p>
             <h1 class="page-title">Pelanggan &amp; Instansi</h1>
             <p class="page-subtitle">
-                Direktori data kontak institusi, perusahaan, dan dinas mitra pemesanan pakaian B2B.
+                Kelola direktori mitra instansi, kontak PIC, dan riwayat pemesanan.
             </p>
         </div>
 
@@ -137,7 +137,7 @@
                 @endforeach
             </div>
 
-            <select name="status" class="filter-select" onchange="this.form.submit()">
+            <select name="status" class="filter-select js-auto-submit" aria-label="Filter status">
                 <option value="">Semua Status</option>
                 <option value="aktif" {{ $filters['status'] === 'aktif' ? 'selected' : '' }}>Aktif</option>
                 <option value="non-aktif" {{ $filters['status'] === 'non-aktif' ? 'selected' : '' }}>Non-Aktif</option>
@@ -395,7 +395,13 @@
                 <p class="dist-percent">{{ $stats['dominan_persen'] }}%</p>
                 <p class="dist-caption">Didominasi {{ $stats['dominan_label'] }}</p>
             </div>
-            <div class="dist-donut" style="--dinas-end: {{ $dinasEnd }}%; --swasta-end: {{ $swastaEnd }}%; --pendidikan-end: {{ $pendidikanEnd }}%;"></div>
+            <div
+                class="dist-donut"
+                id="pelangganDistDonut"
+                data-dinas-end="{{ $dinasEnd }}"
+                data-swasta-end="{{ $swastaEnd }}"
+                data-pendidikan-end="{{ $pendidikanEnd }}"
+            ></div>
         </div>
 
         <div class="dist-legends">

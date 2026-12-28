@@ -367,4 +367,14 @@ document.addEventListener('DOMContentLoaded', function () {
             closeAllCalendars(null);
         }
     });
+
+    // Global auto-submit untuk dropdown filter berkelas .js-auto-submit
+    document.querySelectorAll('.js-auto-submit').forEach(function (el) {
+        if (el.dataset.autoSubmitBound === '1') return;
+        el.dataset.autoSubmitBound = '1';
+        el.addEventListener('change', function () {
+            const form = el.closest('form');
+            if (form) form.submit();
+        });
+    });
 });

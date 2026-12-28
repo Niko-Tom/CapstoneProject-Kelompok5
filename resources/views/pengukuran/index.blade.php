@@ -15,10 +15,10 @@
     <!-- Header Halaman -->
     <header class="page-header">
         <div>
-            <p class="page-eyebrow">MANAJEMEN DATA ANTROPOMETRI &bull; CV PRASTY MANDIRI</p>
+            <p class="page-eyebrow">OPERASIONAL / DATA PENGUKURAN</p>
             <h1 class="page-title">Data Pengukuran</h1>
             <p class="page-subtitle">
-                Pencatatan dan arsip ukuran badan individu pegawai atau anggota instansi untuk keperluan pemotongan dan jahit pakaian seragam berstandar presisi tinggi.
+                Catat dan kelola 5 parameter ukuran badan pegawai untuk tiap pesanan.
             </p>
         </div>
 

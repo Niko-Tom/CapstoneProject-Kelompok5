@@ -15,10 +15,10 @@
     <!-- Header Halaman -->
     <header class="page-header">
         <div>
-            <p class="page-eyebrow">MASTER DATA &amp; ORGANISASI &bull; <span>Terkoneksi SPK &amp; Payroll</span></p>
+            <p class="page-eyebrow">OPERASIONAL / KARYAWAN</p>
             <h1 class="page-title">Karyawan</h1>
             <p class="page-subtitle">
-                Pengelolaan data identitas karyawan konveksi yang terhubung langsung dengan pencatatan hasil produksi harian dan sistem penggajian.
+                Kelola data karyawan, divisi kerja, dan status keaktifan tenaga produksi.
             </p>
         </div>
 
@@ -112,7 +112,7 @@
 
             <button type="submit" class="btn btn-primary">Cari</button>
 
-            <select name="bagian" class="filter-select" onchange="this.form.submit()">
+            <select name="bagian" class="filter-select js-auto-submit" aria-label="Filter bagian">
                 <option value="">Semua Bagian</option>
                 @foreach($bagianOptions as $bagianKey => $subDivisi)
                     <option value="{{ $bagianKey }}" {{ $filters['bagian'] === $bagianKey ? 'selected' : '' }}>
@@ -121,7 +121,7 @@
                 @endforeach
             </select>
 
-            <select name="status" class="filter-select" onchange="this.form.submit()">
+            <select name="status" class="filter-select js-auto-submit" aria-label="Filter status">
                 <option value="">Semua Status</option>
                 <option value="aktif" {{ $filters['status'] === 'aktif' ? 'selected' : '' }}>Aktif</option>
                 <option value="non-aktif" {{ $filters['status'] === 'non-aktif' ? 'selected' : '' }}>Non-Aktif</option>

@@ -6,6 +6,7 @@ use App\Http\Controllers\DataPengukuranController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KatalogProdukController;
 use App\Http\Controllers\KategoriProdukController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PenggajianController;
 use App\Http\Controllers\PesananController;
@@ -98,4 +99,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/penggajian/{penggajian}/recalculate', [PenggajianController::class, 'recalculate'])->name('penggajian.recalculate');
     Route::patch('/penggajian/{penggajian}/mark-paid', [PenggajianController::class, 'markPaid'])->name('penggajian.mark-paid');
     Route::delete('/penggajian/{penggajian}', [PenggajianController::class, 'destroy'])->name('penggajian.destroy');
+
+    // Laporan Operasional, Rekapitulasi & Ekspor Excel (.xlsx) / Cetak PDF
+    Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+    Route::get('/laporan/export-excel', [LaporanController::class, 'exportExcel'])->name('laporan.export-excel');
+    Route::get('/laporan/print', [LaporanController::class, 'print'])->name('laporan.print');
 });

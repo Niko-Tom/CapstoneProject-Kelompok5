@@ -380,6 +380,17 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // Terapkan persentase donut distribusi kategori mitra dari data-attribute
+    const distDonut = document.getElementById('pelangganDistDonut');
+    if (distDonut) {
+        const dinasEnd = distDonut.getAttribute('data-dinas-end') || '0';
+        const swastaEnd = distDonut.getAttribute('data-swasta-end') || '0';
+        const pendidikanEnd = distDonut.getAttribute('data-pendidikan-end') || '0';
+        distDonut.style.setProperty('--dinas-end', dinasEnd + '%');
+        distDonut.style.setProperty('--swasta-end', swastaEnd + '%');
+        distDonut.style.setProperty('--pendidikan-end', pendidikanEnd + '%');
+    }
+
     // Buka otomatis modal jika validasi gagal
     if (pageRoot) {
         const autoModal = pageRoot.getAttribute('data-open-modal');

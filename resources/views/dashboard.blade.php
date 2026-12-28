@@ -29,11 +29,17 @@
                 Anda masuk sebagai <strong>{{ ucfirst($user->role) }}</strong> pada Sistem Informasi Manajemen CV Prasty Mandiri.
             </p>
         </div>
-        <div>
+        <div class="welcome-actions">
             <span class="status-badge">
                 <span class="status-badge-dot"></span>
                 <span>{{ now()->translatedFormat('l, d M Y') }} &bull; WIB</span>
             </span>
+            <a href="{{ route('laporan.index') }}" class="welcome-report-btn">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span>Buka Laporan &amp; Ekspor</span>
+            </a>
         </div>
     </section>
 
@@ -101,6 +107,168 @@
             </div>
             <p class="metric-note">{{ number_format($pengukuranCustom ?? 0, 0, ',', '.') }} profil ukuran khusus / custom</p>
         </a>
+    </section>
+
+    <!-- Visualisasi Operasional & Ringkasan Penggajian -->
+    <section class="dash-analytics-grid">
+        @php
+            $trendRows = $productionTrend ?? [];
+            $trendMax = max(1, (int) ($maxTrendPcs ?? 0));
+            $trendTotal7 = (int) collect($trendRows)->sum('total_pcs');
+            $trendEkstra7 = (int) collect($trendRows)->sum('ekstra_pcs');
+        @endphp
+        <article class="panel-card">
+            <div class="panel-header-row">
+                <div>
+                    <h2 class="panel-title">Tren Output Produksi 7 Hari</h2>
+                    <p class="panel-subtitle">
+                        Akumulasi hasil kerja seluruh divisi hingga <strong>{{ $activeDate->translatedFormat('d M Y') }}</strong> ({{ number_format($trendTotal7, 0, ',', '.') }} Pcs).
+                    </p>
+                </div>
+                <a href="{{ route('laporan.index', ['tab' => 'produksi']) }}" class="panel-action-link">
+                    <span>Lihat Laporan</span>
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
+
+            <div class="dash-chart-box">
+                <svg class="dash-trend-svg" viewBox="0 0 560 190" role="img" aria-label="Grafik tren output produksi 7 hari terakhir">
+                    <!-- Garis panduan horizontal -->
+                    <line x1="20" y1="24" x2="544" y2="24" class="chart-grid-line" />
+                    <line x1="20" y1="68" x2="544" y2="68" class="chart-grid-line" />
+                    <line x1="20" y1="112" x2="544" y2="112" class="chart-grid-line" />
+                    <line x1="20" y1="152" x2="544" y2="152" class="chart-base-line" />
+
+                    @foreach($trendRows as $idx => $pt)
+                        @php
+                            $slotX = 34 + ($idx * 74);
+                            $barW = 36;
+                            $maxH = 122;
+                            $totalH = $pt['total_pcs'] > 0 ? max(6, (int) round(($pt['total_pcs'] / $trendMax) * $maxH)) : 0;
+                            $ekstraH = ($pt['ekstra_pcs'] > 0 && $totalH > 0)
+                                ? max(3, (int) round(($pt['ekstra_pcs'] / max(1, $pt['total_pcs'])) * $totalH))
+                                : 0;
+                            $normalH = max(0, $totalH - $ekstraH);
+                            $normalY = 152 - $normalH;
+                            $ekstraY = $normalY - $ekstraH;
+                            $labelY = $totalH > 0 ? max(16, $ekstraY - 6) : 144;
+                        @endphp
+                        <g class="{{ $pt['is_selected'] ? 'chart-col-selected' : '' }}">
+                            @if($pt['is_selected'])
+                                <rect x="{{ $slotX - 8 }}" y="16" width="{{ $barW + 16 }}" height="136" rx="8" class="chart-col-highlight" />
+                            @endif
+
+                            @if($normalH > 0)
+                                <rect
+                                    x="{{ $slotX }}"
+                                    y="{{ $normalY }}"
+                                    width="{{ $barW }}"
+                                    height="{{ $normalH }}"
+                                    rx="{{ $ekstraH > 0 ? 0 : 6 }}"
+                                    class="chart-bar-normal"
+                                >
+                                    <title>{{ $pt['date_short'] }}: {{ $pt['normal_pcs'] }} Pcs Normal, +{{ $pt['ekstra_pcs'] }} Pcs Ekstra</title>
+                                </rect>
+                            @endif
+
+                            @if($ekstraH > 0)
+                                <rect
+                                    x="{{ $slotX }}"
+                                    y="{{ $ekstraY }}"
+                                    width="{{ $barW }}"
+                                    height="{{ $ekstraH }}"
+                                    rx="4"
+                                    class="chart-bar-ekstra"
+                                >
+                                    <title>{{ $pt['date_short'] }}: +{{ $pt['ekstra_pcs'] }} Pcs Ekstra/Lembur</title>
+                                </rect>
+                            @endif
+
+                            <text x="{{ $slotX + 18 }}" y="{{ $labelY }}" text-anchor="middle" class="chart-val-label">
+                                {{ $pt['total_pcs'] > 0 ? $pt['total_pcs'] : '0' }}
+                            </text>
+                            <text x="{{ $slotX + 18 }}" y="169" text-anchor="middle" class="chart-day-label">
+                                {{ $pt['day_short'] }}
+                            </text>
+                            <text x="{{ $slotX + 18 }}" y="182" text-anchor="middle" class="chart-date-label">
+                                {{ $pt['date_short'] }}
+                            </text>
+                        </g>
+                    @endforeach
+                </svg>
+
+                <div class="dash-chart-legend">
+                    <div class="legend-items">
+                        <span class="legend-item"><span class="legend-dot legend-dot--normal"></span>Hasil Normal</span>
+                        <span class="legend-item"><span class="legend-dot legend-dot--ekstra"></span>Hasil Ekstra / Lembur (+{{ number_format($trendEkstra7, 0, ',', '.') }} Pcs)</span>
+                    </div>
+                    <span class="legend-note">Kolom sorotan = tanggal aktif</span>
+                </div>
+            </div>
+        </article>
+
+        <article class="panel-card">
+            <div class="panel-header-row">
+                <div>
+                    <h2 class="panel-title">Beban &amp; Output 5 Divisi (30 Hari)</h2>
+                    <p class="panel-subtitle">Perbandingan capaian tiap tahapan produksi konveksi beserta status penggajian.</p>
+                </div>
+                <a href="{{ route('laporan.index', ['tab' => 'penggajian']) }}" class="panel-action-link">
+                    <span>Rekap Gaji</span>
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
+
+            @php
+                $divMax = max(1, (int) ($maxDivisionOutput ?? 0));
+                $paySum = $penggajianSummary ?? [];
+            @endphp
+            <div class="dash-div-list">
+                @foreach($divisionStats ?? [] as $dRow)
+                    @php
+                        $barLen = $dRow['total_output'] > 0 ? max(4, (int) round(($dRow['total_output'] / $divMax) * 100)) : 0;
+                        $isDonePct = $dRow['persen_capaian'] >= 100;
+                    @endphp
+                    <div class="dash-div-row">
+                        <div class="dash-div-head">
+                            <span class="dash-div-name">
+                                {{ $dRow['bagian'] }}
+                                <span class="dash-div-emp">({{ $dRow['karyawan_aktif'] }} aktif)</span>
+                            </span>
+                            <span class="dash-div-nums">
+                                <strong>{{ number_format($dRow['total_output'], 0, ',', '.') }} Pcs</strong>
+                                <span class="dash-div-pct {{ $isDonePct ? 'is-good' : '' }}">{{ number_format((float) $dRow['persen_capaian'], 1, ',', '.') }}%</span>
+                            </span>
+                        </div>
+                        <svg class="dash-div-bar-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
+                            <rect x="0" y="0" width="100" height="6" rx="3" class="div-bar-track" />
+                            @if($barLen > 0)
+                                <rect x="0" y="0" width="{{ $barLen }}" height="6" rx="3" class="{{ $isDonePct ? 'div-bar-fill--emerald' : 'div-bar-fill--royal' }}" />
+                            @endif
+                        </svg>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="dash-payroll-strip">
+                <div class="dash-payroll-item">
+                    <span class="dash-payroll-label">Total Gaji Dibayar</span>
+                    <strong class="dash-payroll-val">Rp {{ number_format((float) ($paySum['total_dibayar'] ?? 0), 0, ',', '.') }}</strong>
+                    <span class="dash-payroll-sub">{{ number_format((int) ($paySum['paid_count'] ?? 0), 0, ',', '.') }} slip selesai</span>
+                </div>
+                <div class="dash-payroll-item">
+                    <span class="dash-payroll-label">Menunggu / Siap Digaji</span>
+                    <strong class="dash-payroll-val dash-payroll-val--amber">
+                        {{ number_format((int) ($paySum['pending_count'] ?? 0), 0, ',', '.') }} Slip &bull; {{ number_format((int) ($paySum['siap_digaji_count'] ?? 0), 0, ',', '.') }} Log
+                    </strong>
+                    <a href="{{ route('penggajian.index') }}" class="dash-payroll-link">Kelola Penggajian &rarr;</a>
+                </div>
+            </div>
+        </article>
     </section>
 
     <!-- Panel 1: Ringkasan Aktivitas Produksi Harian Karyawan (Dinamis + Pilih Tanggal) -->
@@ -172,7 +340,7 @@
                 <p class="dash-mini-value dash-mini-value--emerald">
                     {{ number_format($produksiStats['total_hasil'] ?? 0, 0, ',', '.') }} <span>Pcs</span>
                 </p>
-                <span class="dash-mini-sub">{{ $produksiStats['persen_capaian'] ?? 0 }}% dari target harian</span>
+                <span class="dash-mini-sub">{{ number_format((float) ($produksiStats['persen_capaian'] ?? 0), 1, ',', '.') }}% dari target harian</span>
             </div>
 
             <div class="dash-mini-stat">
