@@ -15,10 +15,10 @@
     <!-- Header Halaman -->
     <header class="page-header">
         <div>
-            <p class="page-eyebrow">MASTER PRODUK &bull; CV PRASTY MANDIRI</p>
+            <p class="page-eyebrow">OPERASIONAL / KATALOG PRODUK</p>
             <h1 class="page-title">Katalog Produk &amp; Material</h1>
             <p class="page-subtitle">
-                Kelola daftar produk konveksi seragam B2B, spesifikasi teknis, estimasi harga dasar, dan direktori material kain.
+                Kelola daftar produk seragam, spesifikasi kain, dan estimasi harga dasar.
             </p>
         </div>
 
@@ -136,7 +136,7 @@
                 @endforeach
             </div>
 
-            <select name="kategori" class="filter-select" onchange="this.form.submit()">
+            <select name="kategori" class="filter-select js-auto-submit" aria-label="Filter kategori">
                 <option value="">Semua Kategori</option>
                 @foreach($kategoris as $kat)
                     @php
@@ -149,7 +149,7 @@
                 @endforeach
             </select>
 
-            <select name="status" class="filter-select" onchange="this.form.submit()">
+            <select name="status" class="filter-select js-auto-submit" aria-label="Filter status">
                 <option value="">Semua Status</option>
                 <option value="aktif" {{ ($filters['status'] ?? '') === 'aktif' ? 'selected' : '' }}>Aktif</option>
                 <option value="non-aktif" {{ ($filters['status'] ?? '') === 'non-aktif' ? 'selected' : '' }}>Non-Aktif</option>

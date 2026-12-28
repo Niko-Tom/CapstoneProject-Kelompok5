@@ -33,7 +33,7 @@
             <p class="page-eyebrow">OPERASIONAL / PRODUKSI</p>
             <h1 class="page-title">Produksi</h1>
             <p class="page-subtitle">
-                Pencatatan dan pemantauan target produksi harian karyawan konveksi, hasil jahit normal, serta capaian ekstra untuk dasar perhitungan bonus.
+                Tetapkan target harian per divisi dan catat hasil produksi normal maupun ekstra.
             </p>
         </div>
 

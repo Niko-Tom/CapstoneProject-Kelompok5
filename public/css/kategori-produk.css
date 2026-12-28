@@ -9,47 +9,6 @@
     gap: 1.25rem;
 }
 
-/* Header */
-.page-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-}
-
-.page-eyebrow {
-    margin: 0 0 0.3rem;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--color-indigo);
-}
-
-.page-title {
-    margin: 0;
-    font-family: var(--font-heading);
-    font-size: 1.55rem;
-    font-weight: 800;
-    color: var(--color-navy);
-    line-height: 1.2;
-}
-
-.page-subtitle {
-    margin: 0.35rem 0 0;
-    max-width: 580px;
-    font-size: 0.82rem;
-    color: var(--color-text-muted);
-    line-height: 1.55;
-}
-
-.page-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.65rem;
-}
-
 /* Buttons */
 .btn {
     display: inline-flex;
@@ -82,12 +41,13 @@
 }
 
 .btn-primary {
-    background-color: var(--color-navy);
+    background-color: var(--color-indigo);
     color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(49, 46, 129, 0.22);
 }
 
 .btn-primary:hover {
-    background-color: #1E293B;
+    background-color: var(--color-indigo-hover);
 }
 
 .btn-outline {
@@ -615,8 +575,8 @@
 }
 
 .page-btn.is-current {
-    background-color: var(--color-navy);
-    border-color: var(--color-navy);
+    background-color: var(--color-indigo);
+    border-color: var(--color-indigo);
     color: #FFFFFF;
 }
 

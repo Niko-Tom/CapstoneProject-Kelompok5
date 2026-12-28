@@ -16,10 +16,10 @@
     <!-- Header Halaman -->
     <header class="page-header">
         <div>
-            <p class="page-eyebrow">KATALOG PRODUK &bull; CV PRASTY MANDIRI</p>
+            <p class="page-eyebrow">OPERASIONAL / KATEGORI PRODUK</p>
             <h1 class="page-title">Daftar Kategori Produk</h1>
             <p class="page-subtitle">
-                Kelola pengelompokan kategori produk garment dan material kain secara dinamis agar katalog dan pemesanan B2B tetap terstruktur.
+                Kelola kategori produk dan material kain secara dinamis untuk katalog.
             </p>
         </div>
 

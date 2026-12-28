@@ -42,10 +42,10 @@
     <!-- Header Halaman -->
     <header class="page-header">
         <div>
-            <p class="page-eyebrow">MANAJEMEN PESANAN B2B &bull; CV PRASTY MANDIRI</p>
+            <p class="page-eyebrow">OPERASIONAL / PESANAN</p>
             <h1 class="page-title">Pesanan</h1>
             <p class="page-subtitle">
-                Kelola pesanan pakaian seragam B2B, rincian item multi-produk, distribusi ukuran, tenggat waktu, dan status pengerjaan.
+                Kelola pesanan B2B multi-item, rincian ukuran, dan status pengerjaan.
             </p>
         </div>
 
@@ -209,7 +209,7 @@
 
             <button type="submit" class="btn btn-primary">Cari</button>
 
-            <select name="status" class="filter-select" onchange="this.form.submit()" aria-label="Filter status">
+            <select name="status" class="filter-select js-auto-submit" aria-label="Filter status">
                 <option value="">Semua Status</option>
                 @foreach($statusOptions as $statusKey => $statusLabel)
                     <option value="{{ $statusKey }}" {{ $filters['status'] === $statusKey ? 'selected' : '' }}>
@@ -218,14 +218,14 @@
                 @endforeach
             </select>
 
-            <select name="periode" class="filter-select" onchange="this.form.submit()" aria-label="Filter rentang waktu">
+            <select name="periode" class="filter-select js-auto-submit" aria-label="Filter rentang waktu">
                 <option value="">Rentang Tanggal</option>
                 <option value="minggu_ini" {{ $filters['periode'] === 'minggu_ini' ? 'selected' : '' }}>Tenggat Minggu Ini</option>
                 <option value="bulan_ini" {{ $filters['periode'] === 'bulan_ini' ? 'selected' : '' }}>Bulan Ini</option>
                 <option value="terlambat" {{ $filters['periode'] === 'terlambat' ? 'selected' : '' }}>Melewati Tenggat</option>
             </select>
 
-            <select name="kategori" class="filter-select" onchange="this.form.submit()" aria-label="Filter jenis pakaian">
+            <select name="kategori" class="filter-select js-auto-submit" aria-label="Filter jenis pakaian">
                 <option value="">Semua Jenis Pakaian</option>
                 @foreach($kategoriProdukOptions as $katKey => $katLabel)
                     @if($katKey !== 'Material Kain')

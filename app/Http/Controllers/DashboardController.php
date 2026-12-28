@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DataPengukuran;
 use App\Models\Karyawan;
 use App\Models\Pelanggan;
+use App\Models\Penggajian;
 use App\Models\Pesanan;
 use App\Models\TargetProduksi;
 use Carbon\Carbon;
@@ -15,7 +16,7 @@ use Illuminate\View\View;
 class DashboardController extends Controller
 {
     /**
-     * Show the main operational dashboard connected to live production & B2B orders.
+     * Show the main operational dashboard connected to live production, B2B orders, & payroll analytics.
      */
     public function index(Request $request): View
     {
@@ -77,6 +78,91 @@ class DashboardController extends Controller
             'total_catatan' => $produksiRecords->count(),
         ];
 
+        // Agregasi Tren Produksi 7 Hari Terakhir (berakhir pada tanggal terpilih)
+        $trendStart = $selectedDate->copy()->subDays(6);
+        $trendRaw = TargetProduksi::query()
+            ->aktif()
+            ->whereDate('tanggal_produksi', '>=', $trendStart->toDateString())
+            ->whereDate('tanggal_produksi', '<=', $selectedTanggal)
+            ->selectRaw('tanggal_produksi, SUM(target_pcs) as sum_target, SUM(realisasi_target_pcs) as sum_normal, SUM(pcs_tambahan_lembur) as sum_ekstra')
+            ->groupBy('tanggal_produksi')
+            ->get()
+            ->keyBy(fn ($r) => $r->tanggal_produksi instanceof Carbon ? $r->tanggal_produksi->toDateString() : Carbon::parse($r->tanggal_produksi)->toDateString());
+
+        $productionTrend = [];
+        $maxTrendPcs = 0;
+        for ($i = 0; $i < 7; $i++) {
+            $d = $trendStart->copy()->addDays($i);
+            $key = $d->toDateString();
+            $row = $trendRaw->get($key);
+            $normal = (int) ($row->sum_normal ?? 0);
+            $ekstra = (int) ($row->sum_ekstra ?? 0);
+            $total = $normal + $ekstra;
+            $target = (int) ($row->sum_target ?? 0);
+            if ($total > $maxTrendPcs) {
+                $maxTrendPcs = $total;
+            }
+            $productionTrend[] = [
+                'date' => $key,
+                'day_short' => $d->translatedFormat('D'),
+                'date_short' => $d->translatedFormat('d M'),
+                'target_pcs' => $target,
+                'normal_pcs' => $normal,
+                'ekstra_pcs' => $ekstra,
+                'total_pcs' => $total,
+                'is_selected' => $key === $selectedTanggal,
+            ];
+        }
+
+        // Agregasi Output per 5 Divisi (30 hari terakhir s/d tanggal terpilih)
+        $divStart = $selectedDate->copy()->subDays(29)->toDateString();
+        $divRecords = TargetProduksi::query()
+            ->aktif()
+            ->with('karyawan:id,bagian')
+            ->whereDate('tanggal_produksi', '>=', $divStart)
+            ->whereDate('tanggal_produksi', '<=', $selectedTanggal)
+            ->get();
+
+        $karyawanByBagian = Karyawan::aktif()
+            ->selectRaw('bagian, COUNT(*) as total')
+            ->groupBy('bagian')
+            ->pluck('total', 'bagian');
+
+        $divisionStats = [];
+        $maxDivisionOutput = 0;
+        foreach (array_keys(Karyawan::BAGIAN_OPTIONS) as $bagianName) {
+            $subset = $divRecords->filter(fn (TargetProduksi $tp) => ($tp->karyawan?->bagian ?? '') === $bagianName);
+            $targetSum = (int) $subset->sum('target_pcs');
+            $normalSum = (int) $subset->sum('realisasi_target_pcs');
+            $ekstraSum = (int) $subset->sum('pcs_tambahan_lembur');
+            $totalOut = $normalSum + $ekstraSum;
+            $capaianPct = $targetSum > 0 ? round(($totalOut / $targetSum) * 100, 1) : 0.0;
+            if ($totalOut > $maxDivisionOutput) {
+                $maxDivisionOutput = $totalOut;
+            }
+            $divisionStats[] = [
+                'bagian' => $bagianName,
+                'karyawan_aktif' => (int) ($karyawanByBagian[$bagianName] ?? 0),
+                'target_pcs' => $targetSum,
+                'normal_pcs' => $normalSum,
+                'ekstra_pcs' => $ekstraSum,
+                'total_output' => $totalOut,
+                'persen_capaian' => $capaianPct,
+            ];
+        }
+
+        // Ringkasan Status Penggajian Terkini
+        $allSlips = Penggajian::query()->get();
+        $penggajianSummary = [
+            'total_slip' => $allSlips->count(),
+            'paid_count' => $allSlips->where('status_pembayaran', 'dibayar')->count(),
+            'pending_count' => $allSlips->where('status_pembayaran', 'pending')->count(),
+            'total_dibayar' => round((float) $allSlips->where('status_pembayaran', 'dibayar')->sum('total_penghasilan'), 2),
+            'total_pending' => round((float) $allSlips->where('status_pembayaran', 'pending')->sum('total_penghasilan'), 2),
+            'total_bonus' => round((float) $allSlips->sum('bonus_lembur'), 2),
+            'siap_digaji_count' => TargetProduksi::query()->siapDigaji()->count(),
+        ];
+
         $recentPesanans = Pesanan::with([
             'pelanggan',
             'detailPesanans' => fn ($query) => $query
@@ -114,6 +200,11 @@ class DashboardController extends Controller
             'bagianOptions' => Karyawan::BAGIAN_OPTIONS,
             'produksiRecords' => $produksiRecords,
             'produksiStats' => $produksiStats,
+            'productionTrend' => $productionTrend,
+            'maxTrendPcs' => $maxTrendPcs,
+            'divisionStats' => $divisionStats,
+            'maxDivisionOutput' => $maxDivisionOutput,
+            'penggajianSummary' => $penggajianSummary,
             'recentPesanans' => $recentPesanans,
             'activeProductionDates' => $activeProductionDates,
         ]);

@@ -136,6 +136,13 @@
                             <p>Hitung upah pokok + bonus lembur &amp; cetak slip PDF.</p>
                         </div>
                     </a>
+                    <a href="{{ route('laporan.index') }}" class="help-step-item">
+                        <span class="help-step-num">7</span>
+                        <div>
+                            <strong>Laporan Operasional &amp; Ekspor</strong>
+                            <p>Rekap produksi, SPK, gaji &amp; unduh Excel (.xlsx) / PDF.</p>
+                        </div>
+                    </a>
                 </div>
             </div>
         </div>

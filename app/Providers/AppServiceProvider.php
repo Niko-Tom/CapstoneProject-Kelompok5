@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Penggajian;
 use App\Models\Pesanan;
 use App\Models\TargetProduksi;
 use Carbon\Carbon;
@@ -67,6 +68,20 @@ class AppServiceProvider extends ServiceProvider
                             'subtitle' => 'Catatan produksi hari ini belum diisi hasil kerjanya.',
                             'badge' => 'Hari ini',
                             'url' => route('target-produksi.index', ['tanggal' => now()->toDateString(), 'status' => 'berjalan']),
+                        ];
+                    }
+
+                    $pendingPayrollCount = Penggajian::query()
+                        ->where('status_pembayaran', 'pending')
+                        ->count();
+
+                    if ($pendingPayrollCount > 0) {
+                        $notifications[] = [
+                            'tone' => 'warning',
+                            'title' => $pendingPayrollCount . ' Slip Gaji Menunggu Pembayaran',
+                            'subtitle' => 'Segera tinjau rincian dan selesaikan pencairan upah borongan.',
+                            'badge' => 'Penggajian',
+                            'url' => route('penggajian.index', ['status' => 'pending', 'periode' => 'all']),
                         ];
                     }
                 } catch (\Throwable) {

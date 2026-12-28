@@ -30,7 +30,7 @@
             <p class="page-eyebrow">OPERASIONAL / PENGGAJIAN</p>
             <h1 class="page-title">Penggajian</h1>
             <p class="page-subtitle">
-                Perhitungan dan pengelolaan gaji borongan serta bonus produksi karyawan berdasarkan data hasil kerja tercatat.
+                Hitung upah borongan, bonus lembur, bobot divisi, dan cetak slip gaji.
             </p>
         </div>
 
