@@ -13,7 +13,7 @@
 <section class="pub-page-hero">
     <div class="pub-container">
         <div class="pub-page-hero-top">
-            <span class="pub-pill-eyebrow">05 &bull; REKAM JEJAK PRODUKSI &amp; FABRIKASI GARMENT</span>
+            <span class="pub-pill-eyebrow">&bull; REKAM JEJAK PRODUKSI &amp; FABRIKASI GARMENT</span>
             <span class="pub-pill-eyebrow pub-pill-eyebrow--coral">&bull; STANDAR FABRIKASI TERSTANDARISASI</span>
         </div>
 
@@ -28,9 +28,9 @@
             </div>
 
             <div class="pub-stat-chip-card">
-                <small>SERTIFIKASI &amp; METODE</small>
-                <strong>QC Inspeksi 100%</strong>
-                <span>Keseragaman dimensi, jahitan, &amp; bordir tiap helai</span>
+                <small>STANDAR PENGERJAAN</small>
+                <strong>QC 5 Tahap Divisi</strong>
+                <span>Cutting, Bordir, Jahit, Finishing &amp; Press terpantau</span>
             </div>
         </div>
 
@@ -67,7 +67,7 @@
 <section class="pub-section">
     <div class="pub-container">
         <p class="pub-section-kicker pub-mb-md">
-            MENAMPILKAN {{ count($projects) }} PROYEK PILIHAN
+            CONTOH SPESIFIKASI B2B &mdash; MENAMPILKAN {{ count($projects) }} PROYEK PILIHAN
         </p>
 
         <div class="pub-portfolio-grid">
