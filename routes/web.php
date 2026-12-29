@@ -11,6 +11,7 @@ use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PenggajianController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\TargetProduksiController;
+use App\Http\Controllers\AiAssistantController;
 use Illuminate\Support\Facades\Route;
 
 // Redirect root to dashboard (if logged in) or login
@@ -104,4 +105,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/export-excel', [LaporanController::class, 'exportExcel'])->name('laporan.export-excel');
     Route::get('/laporan/print', [LaporanController::class, 'print'])->name('laporan.print');
+
+    // AI Assistant Lokal (Ollama + Live RAG MySQL)
+    Route::get('/ai-assistant', [AiAssistantController::class, 'index'])->name('ai-assistant.index');
+    Route::get('/ai-assistant/status', [AiAssistantController::class, 'status'])->name('ai-assistant.status');
+    Route::post('/ai-assistant/chat', [AiAssistantController::class, 'chat'])->name('ai-assistant.chat');
+    Route::delete('/ai-assistant/sessions/{session}', [AiAssistantController::class, 'destroySession'])->name('ai-assistant.sessions.destroy');
 });

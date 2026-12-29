@@ -120,7 +120,8 @@
                 <span>Laporan</span>
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="{{ Route::has('ai-assistant.index') ? route('ai-assistant.index') : '#' }}"
+                class="sidebar-link {{ request()->routeIs('ai-assistant.*') ? 'is-active' : '' }}">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                         d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
