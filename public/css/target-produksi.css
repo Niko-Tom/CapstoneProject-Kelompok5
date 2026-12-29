@@ -1043,6 +1043,163 @@
     color: #047857;
 }
 
+/* Label + Badge & Mini Divisi Progress Card */
+.label-with-badge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.karyawan-divisi-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.52rem;
+    border-radius: 9999px;
+    background-color: var(--color-indigo-soft);
+    color: var(--color-indigo);
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.karyawan-divisi-pill.is-hidden,
+.divisi-progress-card.is-hidden {
+    display: none;
+}
+
+.spk-filter-meta {
+    font-size: 0.69rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.divisi-progress-card {
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    background-color: #F8FAFC;
+    border: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.divisi-progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.divisi-progress-title {
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--color-navy);
+}
+
+.divisi-progress-quota {
+    padding: 0.14rem 0.55rem;
+    border-radius: 9999px;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border);
+    font-size: 0.69rem;
+    font-weight: 700;
+    color: var(--color-navy);
+}
+
+.divisi-progress-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.divisi-prog-row {
+    padding: 0.48rem 0.55rem;
+    border-radius: 9px;
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-border-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+}
+
+.divisi-prog-row.is-active {
+    border-color: var(--color-indigo);
+    background-color: var(--color-indigo-soft);
+    box-shadow: 0 0 0 2px rgba(49, 46, 129, 0.08);
+}
+
+.divisi-prog-name {
+    font-size: 0.67rem;
+    font-weight: 700;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.divisi-prog-row.is-active .divisi-prog-name {
+    color: var(--color-indigo);
+}
+
+.divisi-prog-val {
+    font-family: var(--font-heading);
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--color-navy);
+    white-space: nowrap;
+}
+
+.divisi-prog-bar {
+    height: 5px;
+    border-radius: 9999px;
+    background-color: #E2E8F0;
+    overflow: hidden;
+}
+
+.divisi-prog-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background-color: var(--color-royal);
+    transition: width 0.2s ease;
+}
+
+.divisi-prog-row.is-active .divisi-prog-fill {
+    background-color: var(--color-indigo);
+}
+
+.divisi-prog-row.is-done .divisi-prog-fill {
+    background-color: var(--color-emerald);
+}
+
+.divisi-progress-foot {
+    margin: 0;
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    line-height: 1.4;
+}
+
+.btn-copy-target {
+    padding: 0.14rem 0.45rem;
+    border-radius: 6px;
+    border: 1px solid #C7D2FE;
+    background-color: var(--color-indigo-soft);
+    color: var(--color-indigo);
+    font-family: var(--font-body);
+    font-size: 0.66rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-copy-target:hover {
+    background-color: var(--color-indigo);
+    color: #FFFFFF;
+}
+
 /* Quota Warning */
 .quota-warning-box {
     display: none;
@@ -1057,6 +1214,12 @@
     font-weight: 600;
 }
 
+.quota-warning-box.is-danger {
+    background-color: var(--color-crimson-bg);
+    border-color: #FECACA;
+    color: #991B1B;
+}
+
 .quota-warning-box.is-visible {
     display: flex;
 }
@@ -1065,6 +1228,335 @@
     width: 17px;
     height: 17px;
     flex-shrink: 0;
+}
+
+.modal-footer .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+@media (max-width: 640px) {
+    .divisi-progress-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .form-grid-batch-top,
+    .batch-field-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===== Batch Multi-Karyawan di Modal Create Produksi ===== */
+.modal-dialog--batch {
+    max-width: 720px;
+}
+
+.form-grid-batch-top {
+    display: grid;
+    grid-template-columns: 185px minmax(0, 1fr);
+    gap: 0.85rem;
+}
+
+.batch-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.batch-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.batch-head-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.batch-section-title {
+    font-family: var(--font-heading);
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--color-navy);
+}
+
+.batch-selected-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.55rem;
+    border-radius: 9999px;
+    background-color: var(--color-indigo-soft);
+    color: var(--color-indigo);
+    font-size: 0.69rem;
+    font-weight: 700;
+}
+
+.batch-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.batch-head-actions.is-hidden,
+.batch-karyawan-list.is-hidden,
+.batch-empty-state.is-hidden {
+    display: none;
+}
+
+.batch-action-sep {
+    color: #CBD5E1;
+    font-size: 0.75rem;
+}
+
+.btn-mini-link {
+    border: none;
+    background: transparent;
+    padding: 0.15rem 0.25rem;
+    color: var(--color-indigo);
+    font-family: var(--font-body);
+    font-size: 0.73rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-mini-link:hover {
+    text-decoration: underline;
+}
+
+.btn-mini-link--muted {
+    color: var(--color-text-muted);
+}
+
+.batch-empty-state {
+    padding: 1.1rem 1rem;
+    border-radius: 11px;
+    border: 1px dashed #CBD5E1;
+    background-color: #F8FAFC;
+    color: var(--color-text-secondary);
+    font-size: 0.78rem;
+    text-align: center;
+    line-height: 1.5;
+}
+
+.batch-karyawan-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.batch-emp-card {
+    border-radius: 11px;
+    border: 1px solid var(--color-border);
+    background-color: #FFFFFF;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    overflow: hidden;
+}
+
+.batch-emp-card.is-checked {
+    border-color: var(--color-indigo);
+    background-color: #FAFBFD;
+    box-shadow: 0 0 0 2px rgba(49, 46, 129, 0.08);
+}
+
+.batch-emp-card.is-recorded {
+    background-color: #F8FAFC;
+    opacity: 0.72;
+}
+
+.batch-emp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.85rem;
+    cursor: pointer;
+    user-select: none;
+}
+
+.batch-emp-card.is-recorded .batch-emp-head {
+    cursor: not-allowed;
+}
+
+.batch-emp-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+}
+
+.batch-emp-check {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-indigo);
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.batch-emp-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: var(--color-indigo-soft);
+    color: var(--color-indigo);
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.batch-emp-info {
+    min-width: 0;
+}
+
+.batch-emp-name {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-navy);
+}
+
+.batch-emp-code {
+    margin: 1px 0 0;
+    font-size: 0.69rem;
+    color: var(--color-text-muted);
+}
+
+.batch-emp-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.batch-div-pill {
+    padding: 0.14rem 0.5rem;
+    border-radius: 7px;
+    background-color: #F1F5F9;
+    color: #334155;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
+.batch-emp-card.is-checked .batch-div-pill {
+    background-color: var(--color-indigo-soft);
+    color: var(--color-indigo);
+}
+
+.batch-sisa-tag {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #047857;
+}
+
+.batch-recorded-tag {
+    padding: 0.14rem 0.5rem;
+    border-radius: 9999px;
+    background-color: #FEF3C7;
+    color: #92400E;
+    font-size: 0.67rem;
+    font-weight: 700;
+}
+
+.batch-emp-fields {
+    display: none;
+    padding: 0.75rem 0.85rem 0.85rem;
+    border-top: 1px solid var(--color-border-soft);
+    background-color: #FFFFFF;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.batch-emp-card.is-checked .batch-emp-fields {
+    display: flex;
+}
+
+.batch-field-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.batch-num-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.batch-num-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+}
+
+.batch-num-head label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--color-navy);
+}
+
+.batch-num-box--extra .batch-num-head label {
+    color: #065F46;
+}
+
+.batch-num-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 34px;
+    padding: 0 0.55rem;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background-color: #F8FAFC;
+}
+
+.batch-num-wrap:focus-within {
+    border-color: var(--color-indigo);
+    background-color: #FFFFFF;
+}
+
+.batch-num-wrap input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: var(--font-heading);
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--color-navy);
+}
+
+.batch-num-wrap span {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.batch-note-input {
+    width: 100%;
+    padding: 0.42rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background-color: #F8FAFC;
+    color: var(--color-navy);
+    font-family: var(--font-body);
+    font-size: 0.74rem;
+}
+
+.batch-note-input:focus {
+    outline: none;
+    border-color: var(--color-indigo);
+    background-color: #FFFFFF;
 }
 
 .modal-footer {

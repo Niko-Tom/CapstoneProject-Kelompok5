@@ -68,10 +68,10 @@ class StoreTargetProduksiRequest extends FormRequest
             $tanggal = (string) $this->input('tanggal_produksi');
 
             $detail = DetailPesanan::with('pesanan')->find($detailId);
-            if (! $detail || ! $detail->pesanan || $detail->pesanan->status_pesanan === 'dibatalkan') {
+            if (! $detail || ! $detail->pesanan || in_array($detail->pesanan->status_pesanan, ['dibatalkan', 'selesai', 'dikirim'], true)) {
                 $v->errors()->add(
                     'detail_pesanan_id',
-                    'Target produksi tidak dapat ditetapkan untuk pesanan yang sudah dibatalkan.'
+                    'Target produksi baru hanya dapat ditetapkan untuk pesanan aktif (belum selesai, dikirim, atau dibatalkan).'
                 );
                 return;
             }

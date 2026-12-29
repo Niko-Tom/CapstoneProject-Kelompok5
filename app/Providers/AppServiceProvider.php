@@ -71,17 +71,63 @@ class AppServiceProvider extends ServiceProvider
                         ];
                     }
 
-                    $pendingPayrollCount = Penggajian::query()
+                    $pendingPayrollRows = Penggajian::query()
+                        ->select('periode_mulai', 'periode_selesai')
                         ->where('status_pembayaran', 'pending')
-                        ->count();
+                        ->orderByDesc('periode_selesai')
+                        ->get();
+                    $pendingPayrollCount = $pendingPayrollRows->count();
 
                     if ($pendingPayrollCount > 0) {
+                        $pendingLabels = $pendingPayrollRows
+                            ->filter(fn ($row) => $row->periode_mulai && $row->periode_selesai)
+                            ->map(function ($row): string {
+                                $s = $row->periode_mulai instanceof Carbon ? $row->periode_mulai : Carbon::parse($row->periode_mulai);
+                                $e = $row->periode_selesai instanceof Carbon ? $row->periode_selesai : Carbon::parse($row->periode_selesai);
+
+                                return $s->isSameDay($e)
+                                    ? $s->translatedFormat('d M Y')
+                                    : $s->translatedFormat('d M') . ' – ' . $e->translatedFormat('d M Y');
+                            })
+                            ->unique()
+                            ->take(2)
+                            ->values()
+                            ->all();
+
+                        $periodPrefix = ! empty($pendingLabels)
+                            ? 'Periode ' . implode(', ', $pendingLabels) . ' — '
+                            : '';
+
                         $notifications[] = [
                             'tone' => 'warning',
                             'title' => $pendingPayrollCount . ' Slip Gaji Menunggu Pembayaran',
-                            'subtitle' => 'Segera tinjau rincian dan selesaikan pencairan upah borongan.',
+                            'subtitle' => $periodPrefix . 'segera tinjau rincian dan selesaikan pencairan upah borongan.',
                             'badge' => 'Penggajian',
                             'url' => route('penggajian.index', ['status' => 'pending', 'periode' => 'all']),
+                        ];
+                    }
+
+                    $readyPayrollBase = TargetProduksi::query()->siapDigaji();
+                    $readyPayrollCount = (clone $readyPayrollBase)->count();
+                    if ($readyPayrollCount > 0) {
+                        $readyKaryawan = (clone $readyPayrollBase)->distinct('karyawan_id')->count('karyawan_id');
+                        $minReady = (clone $readyPayrollBase)->min('tanggal_produksi');
+                        $maxReady = (clone $readyPayrollBase)->max('tanggal_produksi');
+                        $readyRange = '';
+                        if ($minReady && $maxReady) {
+                            $s = Carbon::parse($minReady);
+                            $e = Carbon::parse($maxReady);
+                            $readyRange = ' (' . ($s->isSameDay($e)
+                                ? $s->translatedFormat('d M Y')
+                                : $s->translatedFormat('d M') . ' – ' . $e->translatedFormat('d M Y')) . ')';
+                        }
+
+                        $notifications[] = [
+                            'tone' => 'info',
+                            'title' => $readyPayrollCount . ' Catatan Produksi Siap Digaji',
+                            'subtitle' => $readyKaryawan . ' karyawan belum dihitung ke slip gaji' . $readyRange . '.',
+                            'badge' => 'Siap Gaji',
+                            'url' => route('penggajian.index'),
                         ];
                     }
                 } catch (\Throwable) {

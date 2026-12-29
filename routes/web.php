@@ -10,14 +10,22 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PenggajianController;
 use App\Http\Controllers\PesananController;
+use App\Http\Controllers\PublicContactController;
+use App\Http\Controllers\PublicOrderTrackingController;
+use App\Http\Controllers\PublicPortalController;
 use App\Http\Controllers\TargetProduksiController;
 use App\Http\Controllers\AiAssistantController;
 use Illuminate\Support\Facades\Route;
 
-// Redirect root to dashboard (if logged in) or login
-Route::get('/', function () {
-    return redirect()->route('login');
-});
+// Portal Web Publik CV Prasty Mandiri (F12 & F13)
+Route::get('/', [PublicPortalController::class, 'home'])->name('public.home');
+Route::get('/katalog', [PublicPortalController::class, 'katalog'])->name('public.katalog');
+Route::get('/portofolio', [PublicPortalController::class, 'portofolio'])->name('public.portofolio');
+Route::get('/lacak-pesanan', [PublicOrderTrackingController::class, 'index'])->name('public.lacak');
+Route::get('/hubungi-kami', [PublicContactController::class, 'index'])->name('public.kontak');
+Route::post('/hubungi-kami', [PublicContactController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('public.kontak.store');
 
 // Authentication Routes
 Route::middleware('guest')->group(function () {
@@ -84,6 +92,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/produksi', [TargetProduksiController::class, 'index'])->name('target-produksi.index');
     Route::get('/produksi/export', [TargetProduksiController::class, 'export'])->name('target-produksi.export');
     Route::post('/produksi/bulk-action', [TargetProduksiController::class, 'bulkAction'])->name('target-produksi.bulk-action');
+    Route::post('/produksi/batch', [TargetProduksiController::class, 'storeBatch'])->name('target-produksi.store-batch');
     Route::post('/produksi', [TargetProduksiController::class, 'store'])->name('target-produksi.store');
     Route::put('/produksi/{targetProduksi}', [TargetProduksiController::class, 'update'])->name('target-produksi.update');
     Route::delete('/produksi/{targetProduksi}', [TargetProduksiController::class, 'destroy'])->name('target-produksi.destroy');

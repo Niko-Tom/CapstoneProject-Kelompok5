@@ -45,7 +45,10 @@
 
                 <div class="form-grid-2">
                     <div class="form-field">
-                        <label for="edit_karyawan_id">Pilih Karyawan <span class="req">*</span></label>
+                        <div class="label-with-badge">
+                            <label for="edit_karyawan_id">Pilih Karyawan <span class="req">*</span></label>
+                            <span class="karyawan-divisi-pill is-hidden" id="editKaryawanDivisiBadge">Divisi: -</span>
+                        </div>
                         <select name="karyawan_id" id="edit_karyawan_id" required>
                             <option value="">-- Pilih Karyawan Aktif --</option>
                             @foreach(($karyawans ?? collect())->groupBy('bagian') as $bagianLabel => $groupKaryawans)
@@ -84,9 +87,11 @@
                             @php
                                 $sisaPerBagian = $dp->sisaKuotaPerBagian();
                                 $realisasiPerBagian = $dp->realisasiPerBagian();
+                                $kodeSpk = $dp->pesanan?->kode_pesanan ?? 'SPK';
                             @endphp
                             <option
                                 value="{{ $dp->id }}"
+                                data-kode-pesanan="{{ $kodeSpk }}"
                                 data-nama-item="{{ $dp->nama_item }}"
                                 data-kuota-total="{{ (int) $dp->jumlah_pesanan }}"
                                 data-sisa-per-bagian='@json($sisaPerBagian)'
@@ -95,10 +100,20 @@
                                 data-tarif-bonus="{{ (float) $dp->tarif_bonus_lembur }}"
                                 {{ (string) old('detail_pesanan_id') === (string) $dp->id ? 'selected' : '' }}
                             >
-                                {{ $dp->pesanan?->kode_pesanan ?? 'SPK' }} &mdash; {{ $dp->nama_item }} ({{ $dp->pesanan?->pelanggan?->nama_instansi ?? '-' }} &bull; Kuota {{ number_format($dp->jumlah_pesanan, 0, ',', '.') }} Pcs)
+                                {{ $kodeSpk }} &mdash; {{ $dp->nama_item }} ({{ $dp->pesanan?->pelanggan?->nama_instansi ?? '-' }} &bull; Kuota {{ number_format($dp->jumlah_pesanan, 0, ',', '.') }} Pcs)
                             </option>
                         @endforeach
                     </select>
+                </div>
+
+                <!-- Mini Progress Bar 5 Divisi untuk Item SPK Terpilih -->
+                <div class="divisi-progress-card is-hidden" id="editDivisiProgressCard">
+                    <div class="divisi-progress-head">
+                        <strong class="divisi-progress-title" id="editDivisiProgressTitle">Progres 5 Divisi Item SPK</strong>
+                        <span class="divisi-progress-quota" id="editDivisiProgressQuota">Kuota: 0 Pcs</span>
+                    </div>
+                    <div class="divisi-progress-grid" id="editDivisiProgressGrid"></div>
+                    <p class="divisi-progress-foot" id="editDivisiProgressFoot"></p>
                 </div>
 
                 <div class="pcs-card-grid">
@@ -124,7 +139,9 @@
                     <div class="pcs-input-box">
                         <div class="pcs-input-head">
                             <label for="edit_realisasi_target_pcs">Hasil Normal</label>
-                            <span class="pcs-input-meta">Capaian reguler</span>
+                            <button type="button" class="btn-copy-target" id="btnEditCopyTarget" title="Salin angka Target Harian ke Hasil Normal">
+                                = Target
+                            </button>
                         </div>
                         <div class="pcs-input-wrap">
                             <input
@@ -214,7 +231,7 @@
 
                 <div class="modal-footer-actions">
                     <button type="button" class="btn btn-outline" data-close-modal="modalEditProduksi">Batal</button>
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" class="btn btn-primary" id="btnEditSubmitProduksi">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                         </svg>

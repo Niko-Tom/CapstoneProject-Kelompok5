@@ -92,12 +92,123 @@ class PenggajianController extends Controller
         $totalPenghasilan = (float) $inScope->sum('total_penghasilan');
         $totalKaryawanTerhitung = $inScope->pluck('karyawan_id')->unique()->count();
 
+        // Daftar periode slip eksisting beserta daftar karyawan di tiap periode (untuk validasi overlap live di modal)
+        $existingPeriodsMeta = [];
+        $allSlipPeriodRows = Penggajian::query()
+            ->select('periode_mulai', 'periode_selesai', 'karyawan_id')
+            ->whereNotNull('periode_mulai')
+            ->whereNotNull('periode_selesai')
+            ->orderByDesc('periode_selesai')
+            ->orderByDesc('periode_mulai')
+            ->get();
+
+        foreach ($allSlipPeriodRows as $row) {
+            $pStart = $row->periode_mulai instanceof Carbon ? $row->periode_mulai : Carbon::parse($row->periode_mulai);
+            $pEnd = $row->periode_selesai instanceof Carbon ? $row->periode_selesai : Carbon::parse($row->periode_selesai);
+            $pKey = $pStart->toDateString() . '|' . $pEnd->toDateString();
+
+            if (! array_key_exists($pKey, $existingPeriodsMeta)) {
+                $existingPeriodsMeta[$pKey] = [
+                    'start' => $pStart->toDateString(),
+                    'end' => $pEnd->toDateString(),
+                    'label' => $pStart->isSameDay($pEnd)
+                        ? $pStart->translatedFormat('d M Y')
+                        : $pStart->translatedFormat('d M') . ' – ' . $pEnd->translatedFormat('d M Y'),
+                    'karyawan_ids' => [],
+                ];
+            }
+
+            $kryId = (int) $row->karyawan_id;
+            if (! in_array($kryId, $existingPeriodsMeta[$pKey]['karyawan_ids'], true)) {
+                $existingPeriodsMeta[$pKey]['karyawan_ids'][] = $kryId;
+            }
+        }
+        $existingPeriodsMeta = array_values($existingPeriodsMeta);
+
         // Informasi catatan produksi siap digaji (belum masuk slip mana pun)
-        $siapDigajiBase = TargetProduksi::query()->siapDigaji();
-        $siapDigajiCount = (clone $siapDigajiBase)->count();
-        $siapDigajiKaryawanCount = (clone $siapDigajiBase)->distinct('karyawan_id')->count('karyawan_id');
-        $earliestUnpaid = (clone $siapDigajiBase)->min('tanggal_produksi');
-        $latestUnpaid = (clone $siapDigajiBase)->max('tanggal_produksi');
+        $siapDigajiRecords = TargetProduksi::query()
+            ->siapDigaji()
+            ->select('id', 'karyawan_id', 'tanggal_produksi')
+            ->orderBy('tanggal_produksi')
+            ->get();
+
+        $unpaidRecordsMeta = $siapDigajiRecords
+            ->map(function (TargetProduksi $tp): array {
+                $dt = $tp->tanggal_produksi instanceof Carbon
+                    ? $tp->tanggal_produksi->toDateString()
+                    : Carbon::parse($tp->tanggal_produksi)->toDateString();
+
+                return [
+                    'karyawan_id' => (int) $tp->karyawan_id,
+                    'date' => $dt,
+                ];
+            })
+            ->values()
+            ->all();
+
+        $siapDigajiCount = count($unpaidRecordsMeta);
+        $siapDigajiKaryawanIds = collect($unpaidRecordsMeta)
+            ->pluck('karyawan_id')
+            ->unique()
+            ->values()
+            ->all();
+        $siapDigajiKaryawanCount = count($siapDigajiKaryawanIds);
+        $earliestUnpaid = collect($unpaidRecordsMeta)->min('date');
+        $latestUnpaid = collect($unpaidRecordsMeta)->max('date');
+        $latestExistingPeriodEnd = Penggajian::query()->max('periode_selesai');
+
+        // Default Periode Baru: mulai 1 hari setelah periode sebelumnya selesai (tanpa overlap!)
+        $nextSafeStart = $latestExistingPeriodEnd
+            ? Carbon::parse($latestExistingPeriodEnd)->addDay()
+            : ($earliestUnpaid ? Carbon::parse($earliestUnpaid) : now()->subDays(6));
+
+        $defaultNewStartStr = $nextSafeStart->toDateString();
+        $defaultNewEndCarbon = ($latestUnpaid && $latestUnpaid >= $defaultNewStartStr)
+            ? Carbon::parse($latestUnpaid)
+            : $nextSafeStart->copy()->addDays(6);
+        $defaultNewEndStr = $defaultNewEndCarbon->toDateString();
+        $defaultNewPayDateStr = $defaultNewEndCarbon->copy()->addDay()->toDateString();
+
+        $earliestDateStr = $earliestUnpaid ? Carbon::parse($earliestUnpaid)->toDateString() : $defaultNewStartStr;
+        $latestDateStr = $latestUnpaid ? Carbon::parse($latestUnpaid)->toDateString() : $defaultNewEndStr;
+        $earliestCarbon = Carbon::parse($earliestDateStr);
+        $latestCarbon = Carbon::parse($latestDateStr);
+        $unpaidRangeLabel = $earliestCarbon->isSameDay($latestCarbon)
+            ? $earliestCarbon->translatedFormat('d M Y')
+            : $earliestCarbon->translatedFormat('d M') . ' – ' . $latestCarbon->translatedFormat('d M Y');
+        $latestPeriodLabel = $existingPeriodsMeta[0]['label'] ?? null;
+        $latestPeriodEndStr = $latestExistingPeriodEnd ? Carbon::parse($latestExistingPeriodEnd)->toDateString() : null;
+
+        // Metadata periode yang sedang aktif di tabel (untuk tombol "+ Tambah Karyawan" pada periode eksisting)
+        $selectedPeriodMeta = null;
+        if ($selectedPeriode !== 'all' && str_contains($selectedPeriode, '|')) {
+            [$selStart, $selEnd] = explode('|', $selectedPeriode, 2);
+            $matchedPeriod = collect($existingPeriodsMeta)->first(
+                fn (array $p) => $p['start'] === $selStart && $p['end'] === $selEnd
+            );
+
+            if ($matchedPeriod !== null) {
+                $registeredIds = $matchedPeriod['karyawan_ids'];
+                $missingRecords = collect($unpaidRecordsMeta)->filter(
+                    fn (array $r) => $r['date'] >= $selStart
+                        && $r['date'] <= $selEnd
+                        && ! in_array($r['karyawan_id'], $registeredIds, true)
+                );
+                $missingKaryawanIds = $missingRecords->pluck('karyawan_id')->unique()->values()->all();
+
+                $selectedPeriodMeta = [
+                    'start' => $selStart,
+                    'end' => $selEnd,
+                    'pay_date' => Carbon::parse($selEnd)->addDay()->toDateString(),
+                    'label' => $matchedPeriod['label'],
+                    'registered_karyawan_ids' => $registeredIds,
+                    'missing_karyawan_ids' => $missingKaryawanIds,
+                    'missing_karyawan_count' => count($missingKaryawanIds),
+                    'missing_record_count' => $missingRecords->count(),
+                    'can_add_karyawan' => count($missingKaryawanIds) > 0,
+                ];
+            }
+        }
 
         $bagianOrder = array_keys(Karyawan::BAGIAN_OPTIONS);
         $karyawans = Karyawan::query()
@@ -134,11 +245,22 @@ class PenggajianController extends Controller
                 'count_pending' => $inScope->where('status_pembayaran', 'pending')->count(),
                 'count_dibayar' => $inScope->where('status_pembayaran', 'dibayar')->count(),
             ],
+            'existingPeriodsMeta' => $existingPeriodsMeta,
+            'unpaidRecordsMeta' => $unpaidRecordsMeta,
+            'selectedPeriodMeta' => $selectedPeriodMeta,
             'unpaidInfo' => [
                 'count' => $siapDigajiCount,
                 'karyawan_count' => $siapDigajiKaryawanCount,
-                'earliest' => $earliestUnpaid ? Carbon::parse($earliestUnpaid)->toDateString() : now()->subDays(6)->toDateString(),
-                'latest' => $latestUnpaid ? Carbon::parse($latestUnpaid)->toDateString() : now()->toDateString(),
+                'karyawan_ids' => $siapDigajiKaryawanIds,
+                'earliest' => $earliestDateStr,
+                'latest' => $latestDateStr,
+                'range_label' => $unpaidRangeLabel,
+                'next_safe_start' => $defaultNewStartStr,
+                'default_new_start' => $defaultNewStartStr,
+                'default_new_end' => $defaultNewEndStr,
+                'default_new_pay_date' => $defaultNewPayDateStr,
+                'latest_period_label' => $latestPeriodLabel,
+                'latest_period_end' => $latestPeriodEndStr,
             ],
         ]);
     }
@@ -146,17 +268,70 @@ class PenggajianController extends Controller
     public function generate(GeneratePenggajianRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $reqStart = $validated['periode_mulai'];
+        $reqEnd = $validated['periode_selesai'];
+        $targetKaryawanId = ! empty($validated['karyawan_id']) ? (int) $validated['karyawan_id'] : null;
+
+        // 1) Tolak tegas jika rentang tanggal tumpang tindih (overlap) secara parsial dengan periode slip yang sudah ada
+        $overlappingSlips = Penggajian::query()
+            ->select('periode_mulai', 'periode_selesai', 'karyawan_id')
+            ->whereNotNull('periode_mulai')
+            ->whereNotNull('periode_selesai')
+            ->whereDate('periode_mulai', '<=', $reqEnd)
+            ->whereDate('periode_selesai', '>=', $reqStart)
+            ->orderBy('periode_mulai')
+            ->get();
+
+        $partialConflicts = [];
+        $exactPeriodKaryawanIds = [];
+        $latestConflictEnd = null;
+
+        foreach ($overlappingSlips as $slipRow) {
+            $sStart = $slipRow->periode_mulai instanceof Carbon ? $slipRow->periode_mulai : Carbon::parse($slipRow->periode_mulai);
+            $sEnd = $slipRow->periode_selesai instanceof Carbon ? $slipRow->periode_selesai : Carbon::parse($slipRow->periode_selesai);
+            $sStartStr = $sStart->toDateString();
+            $sEndStr = $sEnd->toDateString();
+
+            if ($sStartStr === $reqStart && $sEndStr === $reqEnd) {
+                $exactPeriodKaryawanIds[] = (int) $slipRow->karyawan_id;
+                continue;
+            }
+
+            $label = $sStart->isSameDay($sEnd)
+                ? $sStart->translatedFormat('d M Y')
+                : $sStart->translatedFormat('d M') . ' – ' . $sEnd->translatedFormat('d M Y');
+            $partialConflicts[$sStartStr . '|' . $sEndStr] = $label;
+
+            if ($latestConflictEnd === null || $sEnd->gt($latestConflictEnd)) {
+                $latestConflictEnd = $sEnd->copy();
+            }
+        }
+
+        if (! empty($partialConflicts)) {
+            $conflictText = implode(', ', array_values($partialConflicts));
+            $suggestion = $latestConflictEnd
+                ? ' Pilih tanggal mulai setelah ' . $latestConflictEnd->translatedFormat('d M Y') . ' atau sesuaikan dengan rentang catatan yang belum digaji.'
+                : '';
+
+            return redirect()
+                ->route('penggajian.index')
+                ->withInput(array_merge($request->all(), ['_form_type' => 'generate']))
+                ->withErrors([
+                    'periode_mulai' => "Rentang periode bertabrakan (overlap) dengan periode slip yang sudah ada: {$conflictText}.{$suggestion}",
+                ]);
+        }
 
         $recordsQuery = TargetProduksi::query()
             ->with(['karyawan', 'detailPesanan.pesanan'])
             ->siapDigaji()
-            ->whereBetween('tanggal_produksi', [$validated['periode_mulai'], $validated['periode_selesai']])
+            ->whereDate('tanggal_produksi', '>=', $reqStart)
+            ->whereDate('tanggal_produksi', '<=', $reqEnd)
             ->orderBy('karyawan_id')
             ->orderBy('tanggal_produksi')
             ->orderBy('id');
 
-        if (! empty($validated['karyawan_id'])) {
-            $recordsQuery->where('karyawan_id', (int) $validated['karyawan_id']);
+        if ($targetKaryawanId !== null) {
+            $recordsQuery->where('karyawan_id', $targetKaryawanId);
         }
 
         $records = $recordsQuery->get();
@@ -167,11 +342,41 @@ class PenggajianController extends Controller
                 ->with('error', 'Tidak ada catatan produksi siap digaji pada periode yang dipilih (seluruh catatan sudah masuk slip gaji atau belum ada realisasi hasil).');
         }
 
+        // 2) Untuk periode persis sama yang sudah ada: cegah duplikasi slip bagi karyawan yang sudah terdaftar di periode tersebut
+        $exactPeriodKaryawanIds = array_values(array_unique($exactPeriodKaryawanIds));
+        if (! empty($exactPeriodKaryawanIds)) {
+            $reqStartCarbon = Carbon::parse($reqStart);
+            $reqEndCarbon = Carbon::parse($reqEnd);
+            $reqPeriodLabel = $reqStartCarbon->isSameDay($reqEndCarbon)
+                ? $reqStartCarbon->translatedFormat('d M Y')
+                : $reqStartCarbon->translatedFormat('d M') . ' – ' . $reqEndCarbon->translatedFormat('d M Y');
+
+            if ($targetKaryawanId !== null && in_array($targetKaryawanId, $exactPeriodKaryawanIds, true)) {
+                return redirect()
+                    ->route('penggajian.index')
+                    ->withInput(array_merge($request->all(), ['_form_type' => 'generate']))
+                    ->withErrors([
+                        'periode_mulai' => "Karyawan tersebut sudah memiliki slip gaji pada periode {$reqPeriodLabel}. Gunakan tombol Hitung Ulang Data di halaman Rincian Slip jika ada catatan produksi susulan.",
+                    ]);
+            }
+
+            $records = $records->reject(fn (TargetProduksi $tp) => in_array((int) $tp->karyawan_id, $exactPeriodKaryawanIds, true))->values();
+
+            if ($records->isEmpty()) {
+                return redirect()
+                    ->route('penggajian.index')
+                    ->withInput(array_merge($request->all(), ['_form_type' => 'generate']))
+                    ->withErrors([
+                        'periode_mulai' => "Seluruh karyawan pada periode {$reqPeriodLabel} sudah memiliki slip gaji. Buka Rincian Slip terkait lalu klik Hitung Ulang Data untuk memasukkan catatan produksi susulan.",
+                    ]);
+            }
+        }
+
         $createdCount = 0;
         $totalNominal = 0.0;
         $adminId = Auth::id();
 
-        DB::transaction(function () use ($records, $validated, $adminId, &$createdCount, &$totalNominal): void {
+        DB::transaction(function () use ($records, $validated, $reqStart, $reqEnd, $adminId, &$createdCount, &$totalNominal): void {
             foreach ($records->groupBy('karyawan_id') as $karyawanId => $group) {
                 $totalPcsNormal = 0;
                 $totalPcsLembur = 0;
@@ -217,8 +422,8 @@ class PenggajianController extends Controller
                 $slip = Penggajian::create([
                     'karyawan_id' => (int) $karyawanId,
                     'target_produksi_id' => count($detailPayloads) === 1 ? $detailPayloads[0]['target_produksi_id'] : null,
-                    'periode_mulai' => $validated['periode_mulai'],
-                    'periode_selesai' => $validated['periode_selesai'],
+                    'periode_mulai' => $reqStart,
+                    'periode_selesai' => $reqEnd,
                     'tanggal_penggajian' => $validated['tanggal_penggajian'],
                     'jumlah_pcs_target_selesai' => $totalPcsNormal,
                     'tarif_borongan' => $avgTarifPokok,
@@ -246,7 +451,7 @@ class PenggajianController extends Controller
         });
 
         $nominalText = 'Rp ' . number_format($totalNominal, 0, ',', '.');
-        $periodeParam = $validated['periode_mulai'] . '|' . $validated['periode_selesai'];
+        $periodeParam = $reqStart . '|' . $reqEnd;
 
         return redirect()
             ->route('penggajian.index', ['periode' => $periodeParam])
@@ -279,10 +484,8 @@ class PenggajianController extends Controller
             $extraUnpaidCount = TargetProduksi::query()
                 ->siapDigaji()
                 ->where('karyawan_id', $penggajian->karyawan_id)
-                ->whereBetween('tanggal_produksi', [
-                    $penggajian->periode_mulai->toDateString(),
-                    $penggajian->periode_selesai->toDateString(),
-                ])
+                ->whereDate('tanggal_produksi', '>=', $penggajian->periode_mulai->toDateString())
+                ->whereDate('tanggal_produksi', '<=', $penggajian->periode_selesai->toDateString())
                 ->count();
         }
 
@@ -397,10 +600,8 @@ class PenggajianController extends Controller
                     ->with(['detailPesanan.pesanan'])
                     ->siapDigaji()
                     ->where('karyawan_id', $penggajian->karyawan_id)
-                    ->whereBetween('tanggal_produksi', [
-                        $penggajian->periode_mulai->toDateString(),
-                        $penggajian->periode_selesai->toDateString(),
-                    ])
+                    ->whereDate('tanggal_produksi', '>=', $penggajian->periode_mulai->toDateString())
+                    ->whereDate('tanggal_produksi', '<=', $penggajian->periode_selesai->toDateString())
                     ->orderBy('tanggal_produksi')
                     ->get();
 
