@@ -84,6 +84,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/produksi', [TargetProduksiController::class, 'index'])->name('target-produksi.index');
     Route::get('/produksi/export', [TargetProduksiController::class, 'export'])->name('target-produksi.export');
     Route::post('/produksi/bulk-action', [TargetProduksiController::class, 'bulkAction'])->name('target-produksi.bulk-action');
+    Route::post('/produksi/batch', [TargetProduksiController::class, 'storeBatch'])->name('target-produksi.store-batch');
     Route::post('/produksi', [TargetProduksiController::class, 'store'])->name('target-produksi.store');
     Route::put('/produksi/{targetProduksi}', [TargetProduksiController::class, 'update'])->name('target-produksi.update');
     Route::delete('/produksi/{targetProduksi}', [TargetProduksiController::class, 'destroy'])->name('target-produksi.destroy');

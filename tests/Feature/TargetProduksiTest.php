@@ -831,4 +831,167 @@ class TargetProduksiTest extends TestCase
             }
         }
     }
+
+    public function test_create_modal_and_store_exclude_completed_and_shipped_orders(): void
+    {
+        $pesananSelesai = Pesanan::create([
+            'kode_pesanan' => 'SPK-2026-0881',
+            'pelanggan_id' => $this->pelanggan->id,
+            'tanggal_pesanan' => '2026-12-01',
+            'deadline_produksi' => '2026-12-15',
+            'metode_penyerahan' => 'ambil_workshop',
+            'status_pesanan' => 'selesai',
+            'tahap_produksi' => 'siap_kirim',
+            'progres_persen' => 100,
+        ]);
+
+        $detailSelesai = DetailPesanan::create([
+            'pesanan_id' => $pesananSelesai->id,
+            'katalog_produk_id' => $this->produk->id,
+            'nama_item' => 'Item Sudah Selesai',
+            'metode_ukur' => 'size_matrix',
+            'jumlah_pesanan' => 50,
+            'tarif_borongan_pokok' => 25000,
+            'tarif_bonus_lembur' => 5000,
+        ]);
+
+        $pesananDikirim = Pesanan::create([
+            'kode_pesanan' => 'SPK-2026-0882',
+            'pelanggan_id' => $this->pelanggan->id,
+            'tanggal_pesanan' => '2026-12-01',
+            'deadline_produksi' => '2026-12-10',
+            'metode_penyerahan' => 'kirim_instansi',
+            'status_pesanan' => 'dikirim',
+            'tahap_produksi' => 'terkirim',
+            'progres_persen' => 100,
+        ]);
+
+        $detailDikirim = DetailPesanan::create([
+            'pesanan_id' => $pesananDikirim->id,
+            'katalog_produk_id' => $this->produk->id,
+            'nama_item' => 'Item Sudah Dikirim',
+            'metode_ukur' => 'size_matrix',
+            'jumlah_pesanan' => 50,
+            'tarif_borongan_pokok' => 25000,
+            'tarif_bonus_lembur' => 5000,
+        ]);
+
+        // 1) Server menolak store target baru untuk pesanan selesai & dikirim
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $detailSelesai->id,
+                'tanggal_produksi' => '2026-12-20',
+                'target_pcs' => 10,
+                'realisasi_target_pcs' => 10,
+                'pcs_tambahan_lembur' => 0,
+            ])
+            ->assertSessionHasErrors(['detail_pesanan_id']);
+
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store'), [
+                'karyawan_id' => $this->karyawanAktif->id,
+                'detail_pesanan_id' => $detailDikirim->id,
+                'tanggal_produksi' => '2026-12-20',
+                'target_pcs' => 10,
+                'realisasi_target_pcs' => 10,
+                'pcs_tambahan_lembur' => 0,
+            ])
+            ->assertSessionHasErrors(['detail_pesanan_id']);
+
+        // 2) Dropdown modal Create hanya menampilkan SPK aktif (bukan selesai / dikirim)
+        $res = $this->actingAs($this->admin)->get(route('target-produksi.index'));
+        $res->assertOk();
+
+        $html = $res->getContent();
+        preg_match('/<select[^>]*id="create_detail_pesanan_id"[^>]*>(.*?)<\/select>/s', $html, $matches);
+        $this->assertNotEmpty($matches[1] ?? '');
+        $createSelectHtml = $matches[1];
+
+        $this->assertStringContainsString('SPK-2026-0101', $createSelectHtml);
+        $this->assertStringNotContainsString('SPK-2026-0881', $createSelectHtml);
+        $this->assertStringNotContainsString('SPK-2026-0882', $createSelectHtml);
+    }
+
+    public function test_store_batch_saves_multiple_employees_and_enforces_combined_division_quota(): void
+    {
+        $penjahitKedua = Karyawan::create([
+            'nomor_identitas' => 'KRY-905',
+            'nama_lengkap' => 'Siti Batch',
+            'no_hp' => '081234560905',
+            'bagian' => 'Penjahit',
+            'status' => 'aktif',
+            'tanggal_masuk' => '2024-03-01',
+        ]);
+
+        $cuttingAktif = Karyawan::create([
+            'nomor_identitas' => 'KRY-906',
+            'nama_lengkap' => 'Joko Batch',
+            'no_hp' => '081234560906',
+            'bagian' => 'Cutting',
+            'status' => 'aktif',
+            'tanggal_masuk' => '2024-03-01',
+        ]);
+
+        // 1) Simpan batch 3 karyawan (Cutting 30 pcs + 2 Penjahit masing-masing 15 pcs = 30 pcs <= kuota 40 pcs)
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store-batch'), [
+                '_form_type' => 'create',
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-22',
+                'entries' => [
+                    [
+                        'karyawan_id' => $cuttingAktif->id,
+                        'target_pcs' => 30,
+                        'realisasi_target_pcs' => 30,
+                        'pcs_tambahan_lembur' => 0,
+                        'catatan' => 'Cutting batch 1',
+                    ],
+                    [
+                        'karyawan_id' => $this->karyawanAktif->id,
+                        'target_pcs' => 15,
+                        'realisasi_target_pcs' => 15,
+                        'pcs_tambahan_lembur' => 0,
+                        'catatan' => 'Jahit A',
+                    ],
+                    [
+                        'karyawan_id' => $penjahitKedua->id,
+                        'target_pcs' => 15,
+                        'realisasi_target_pcs' => 15,
+                        'pcs_tambahan_lembur' => 0,
+                        'catatan' => 'Jahit B',
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('target-produksi.index', ['tanggal' => '2026-12-22']))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('target_produksis', 3);
+
+        // 2) Sisa kuota Penjahit sekarang tinggal 10 pcs (40 - 30).
+        //    Jika 2 Penjahit masing-masing input 8 pcs (individu <= 10, tapi gabungan 16 > 10) -> WAJIB DITOLAK & 0 baris baru masuk!
+        $this->actingAs($this->admin)
+            ->post(route('target-produksi.store-batch'), [
+                '_form_type' => 'create',
+                'detail_pesanan_id' => $this->detailPertama->id,
+                'tanggal_produksi' => '2026-12-23',
+                'entries' => [
+                    [
+                        'karyawan_id' => $this->karyawanAktif->id,
+                        'target_pcs' => 8,
+                        'realisasi_target_pcs' => 8,
+                        'pcs_tambahan_lembur' => 0,
+                    ],
+                    [
+                        'karyawan_id' => $penjahitKedua->id,
+                        'target_pcs' => 8,
+                        'realisasi_target_pcs' => 8,
+                        'pcs_tambahan_lembur' => 0,
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors(['entries']);
+
+        $this->assertDatabaseCount('target_produksis', 3);
+    }
 }

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreBatchTargetProduksiRequest;
 use App\Http\Requests\StoreTargetProduksiRequest;
 use App\Http\Requests\UpdateTargetProduksiRequest;
 use App\Models\DetailPesanan;
 use App\Models\Karyawan;
+use App\Models\Penggajian;
 use App\Models\Pesanan;
 use App\Models\TargetProduksi;
 use Carbon\Carbon;
@@ -13,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -85,6 +88,44 @@ class TargetProduksiController extends Controller
             ->whereHas('pesanan', fn (Builder $q) => $q->where('status_pesanan', '!=', 'dibatalkan'))
             ->orderByDesc('id')
             ->get();
+
+        // Khusus modal Catat Produksi Baru: hanya SPK aktif (bukan selesai, dikirim, atau dibatalkan) yang masih punya sisa kuota
+        $activeDetailPesanans = $detailPesanans
+            ->filter(function (DetailPesanan $dp): bool {
+                if (! in_array($dp->pesanan?->status_pesanan, ['pending', 'dalam_proses'], true)) {
+                    return false;
+                }
+
+                return collect($dp->sisaKuotaPerBagian())->contains(fn ($sisa) => (int) $sisa > 0);
+            })
+            ->values();
+
+        // Metadata karyawan aktif untuk checklist multi-karyawan di modal Create
+        $karyawansMeta = $karyawans
+            ->map(fn (Karyawan $k): array => [
+                'id' => (int) $k->id,
+                'nomor_identitas' => $k->nomor_identitas,
+                'nama_lengkap' => $k->nama_lengkap,
+                'bagian' => $k->bagian,
+                'inisial' => $k->inisial,
+            ])
+            ->values()
+            ->all();
+
+        // Daftar kunci duplikasi (karyawan_id|detail_pesanan_id|YYYY-MM-DD) untuk cek duplikasi real-time di modal Create
+        $existingRecordKeys = TargetProduksi::query()
+            ->select('karyawan_id', 'detail_pesanan_id', 'tanggal_produksi')
+            ->get()
+            ->map(function (TargetProduksi $tp): string {
+                $dt = $tp->tanggal_produksi instanceof Carbon
+                    ? $tp->tanggal_produksi->toDateString()
+                    : Carbon::parse($tp->tanggal_produksi)->toDateString();
+
+                return $tp->karyawan_id . '|' . $tp->detail_pesanan_id . '|' . $dt;
+            })
+            ->unique()
+            ->values()
+            ->all();
 
         $pesanans = Pesanan::query()
             ->with('pelanggan:id,nama_instansi')
@@ -201,15 +242,43 @@ class TargetProduksiController extends Controller
             $kpiMode = 'spk_division';
         }
 
+        // Daftar periode penggajian berstatus Sudah Dibayar (untuk peringatan lembut di form Catat Produksi)
+        $paidPayrollPeriods = Penggajian::query()
+            ->select('periode_mulai', 'periode_selesai')
+            ->where('status_pembayaran', 'dibayar')
+            ->whereNotNull('periode_mulai')
+            ->whereNotNull('periode_selesai')
+            ->distinct()
+            ->orderByDesc('periode_selesai')
+            ->get()
+            ->map(function ($row): array {
+                $s = $row->periode_mulai instanceof Carbon ? $row->periode_mulai : Carbon::parse($row->periode_mulai);
+                $e = $row->periode_selesai instanceof Carbon ? $row->periode_selesai : Carbon::parse($row->periode_selesai);
+
+                return [
+                    'start' => $s->toDateString(),
+                    'end' => $e->toDateString(),
+                    'label' => $s->isSameDay($e)
+                        ? $s->translatedFormat('d M Y')
+                        : $s->translatedFormat('d M') . ' – ' . $e->translatedFormat('d M Y'),
+                ];
+            })
+            ->values()
+            ->all();
+
         return view('target-produksi.index', [
             'targets' => $targets,
             'karyawans' => $karyawans,
+            'karyawansMeta' => $karyawansMeta,
             'bagianOptions' => Karyawan::BAGIAN_OPTIONS,
             'detailPesanans' => $detailPesanans,
+            'activeDetailPesanans' => $activeDetailPesanans,
+            'existingRecordKeys' => $existingRecordKeys,
             'pesanans' => $pesanans,
             'statusOptions' => TargetProduksi::STATUS_OPTIONS,
             'filters' => $filters,
             'activeProductionDates' => $activeProductionDates,
+            'paidPayrollPeriods' => $paidPayrollPeriods,
             'selectedPesananHistory' => $selectedPesananHistory,
             'kpiMode' => $kpiMode,
             'stats' => [
@@ -222,6 +291,47 @@ class TargetProduksiController extends Controller
                 'karyawan_aktif_count' => $activeKaryawanCount,
             ],
         ]);
+    }
+
+    public function storeBatch(StoreBatchTargetProduksiRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+        $detailId = (int) $validated['detail_pesanan_id'];
+        $tanggal = $validated['tanggal_produksi'];
+        $entries = $validated['entries'];
+        $adminId = Auth::id();
+
+        $createdCount = 0;
+        $totalPcs = 0;
+
+        DB::transaction(function () use ($entries, $detailId, $tanggal, $adminId, &$createdCount, &$totalPcs): void {
+            foreach ($entries as $entry) {
+                $normal = (int) ($entry['realisasi_target_pcs'] ?? 0);
+                $lembur = (int) ($entry['pcs_tambahan_lembur'] ?? 0);
+
+                TargetProduksi::create([
+                    'karyawan_id' => (int) $entry['karyawan_id'],
+                    'detail_pesanan_id' => $detailId,
+                    'tanggal_produksi' => $tanggal,
+                    'target_pcs' => (int) $entry['target_pcs'],
+                    'realisasi_target_pcs' => $normal,
+                    'pcs_tambahan_lembur' => $lembur,
+                    'catatan' => isset($entry['catatan']) && trim((string) $entry['catatan']) !== '' ? trim((string) $entry['catatan']) : null,
+                    'created_by' => $adminId,
+                ]);
+
+                $createdCount++;
+                $totalPcs += ($normal + $lembur);
+            }
+        });
+
+        $detail = DetailPesanan::with('pesanan')->find($detailId);
+        $spkLabel = $detail?->pesanan?->kode_pesanan ?? 'SPK';
+        $pcsInfo = $totalPcs > 0 ? " (Total hasil {$totalPcs} Pcs)" : ' (Target harian ditetapkan)';
+
+        return redirect()
+            ->route('target-produksi.index', ['tanggal' => $tanggal])
+            ->with('success', "Berhasil mencatat produksi untuk {$createdCount} karyawan pada {$spkLabel}{$pcsInfo}.");
     }
 
     public function store(StoreTargetProduksiRequest $request): RedirectResponse
