@@ -8,6 +8,7 @@ use App\Http\Controllers\KatalogProdukController;
 use App\Http\Controllers\KategoriProdukController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PelangganController;
+use App\Http\Controllers\PengaturanAkunController;
 use App\Http\Controllers\PenggajianController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\PublicContactController;
@@ -120,4 +121,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/ai-assistant/status', [AiAssistantController::class, 'status'])->name('ai-assistant.status');
     Route::post('/ai-assistant/chat', [AiAssistantController::class, 'chat'])->name('ai-assistant.chat');
     Route::delete('/ai-assistant/sessions/{session}', [AiAssistantController::class, 'destroySession'])->name('ai-assistant.sessions.destroy');
+
+    // Pengaturan Akun Admin & Data Kontak Website Publik
+    Route::get('/pengaturan-akun', [PengaturanAkunController::class, 'index'])->name('pengaturan.index');
+    Route::put('/pengaturan-akun/profil', [PengaturanAkunController::class, 'updateProfil'])->name('pengaturan.profil.update');
+    Route::put('/pengaturan-akun/password', [PengaturanAkunController::class, 'updatePassword'])->name('pengaturan.password.update');
+    Route::put('/pengaturan-akun/kontak-publik', [PengaturanAkunController::class, 'updateKontakPublik'])->name('pengaturan.kontak.update');
+    Route::patch('/pengaturan-akun/konsultasi/{konsultasi}/status', [PengaturanAkunController::class, 'updateStatusKonsultasi'])->name('pengaturan.konsultasi.status');
+    Route::delete('/pengaturan-akun/konsultasi/{konsultasi}', [PengaturanAkunController::class, 'destroyKonsultasi'])->name('pengaturan.konsultasi.destroy');
 });

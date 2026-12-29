@@ -43,54 +43,6 @@
         </main>
     </div>
 
-    <!-- Modal Informasi Akun & Sistem -->
-    <div class="admin-modal-overlay" id="modalAccountInfo" role="dialog" aria-modal="true" aria-labelledby="accountInfoTitle">
-        <div class="admin-modal-dialog">
-            <div class="admin-modal-header">
-                <div>
-                    <h2 class="admin-modal-title" id="accountInfoTitle">Informasi Akun &amp; Sistem</h2>
-                    <p class="admin-modal-subtitle">Detail sesi aktif pada SIM CV Prasty Mandiri</p>
-                </div>
-                <button type="button" class="admin-modal-close" data-close-account-modal aria-label="Tutup modal">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            <div class="admin-modal-body">
-                <div class="account-info-grid">
-                    <div class="account-info-item">
-                        <span class="account-info-label">Nama Lengkap</span>
-                        <strong class="account-info-val">{{ Auth::user()->name ?? '-' }}</strong>
-                    </div>
-                    <div class="account-info-item">
-                        <span class="account-info-label">Nama Pengguna</span>
-                        <strong class="account-info-val">{{ Auth::user()->username ?? '-' }}</strong>
-                    </div>
-                    <div class="account-info-item">
-                        <span class="account-info-label">Email Terdaftar</span>
-                        <strong class="account-info-val">{{ Auth::user()->email ?? '-' }}</strong>
-                    </div>
-                    <div class="account-info-item">
-                        <span class="account-info-label">Peran Akses</span>
-                        <strong class="account-info-val">{{ ucfirst(Auth::user()->role ?? 'admin') }}</strong>
-                    </div>
-                    <div class="account-info-item">
-                        <span class="account-info-label">Zona Waktu</span>
-                        <strong class="account-info-val">{{ config('app.timezone', 'Asia/Jakarta') }} (WIB)</strong>
-                    </div>
-                    <div class="account-info-item">
-                        <span class="account-info-label">Tanggal Sistem</span>
-                        <strong class="account-info-val">{{ now()->translatedFormat('l, d F Y') }}</strong>
-                    </div>
-                </div>
-            </div>
-            <div class="admin-modal-footer">
-                <button type="button" class="admin-modal-btn-close" data-close-account-modal>Tutup</button>
-            </div>
-        </div>
-    </div>
-
     <script src="{{ asset('js/admin.js') }}"></script>
     @stack('scripts')
 </body>
