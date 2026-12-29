@@ -1,4 +1,27 @@
-<div class="modal-overlay" id="modalGeneratePenggajian" role="dialog" aria-modal="true" aria-labelledby="generatePenggajianTitle">
+@php
+    $defaultNewStart = $unpaidInfo['default_new_start'] ?? now()->subDays(6)->toDateString();
+    $defaultNewEnd = $unpaidInfo['default_new_end'] ?? now()->toDateString();
+    $defaultNewPayDate = $unpaidInfo['default_new_pay_date'] ?? now()->addDay()->toDateString();
+    $presetUnpaidStart = $unpaidInfo['earliest'] ?? $defaultNewStart;
+    $presetUnpaidEnd = $unpaidInfo['latest'] ?? $defaultNewEnd;
+@endphp
+
+<div
+    class="modal-overlay"
+    id="modalGeneratePenggajian"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="generatePenggajianTitle"
+    data-existing-periods="{{ json_encode($existingPeriodsMeta ?? []) }}"
+    data-unpaid-records="{{ json_encode($unpaidRecordsMeta ?? []) }}"
+    data-unpaid-count="{{ (int) ($unpaidInfo['count'] ?? 0) }}"
+    data-unpaid-karyawan-ids="{{ json_encode($unpaidInfo['karyawan_ids'] ?? []) }}"
+    data-default-start="{{ $defaultNewStart }}"
+    data-default-end="{{ $defaultNewEnd }}"
+    data-default-pay-date="{{ $defaultNewPayDate }}"
+    data-unpaid-earliest="{{ $presetUnpaidStart }}"
+    data-unpaid-latest="{{ $presetUnpaidEnd }}"
+>
     <div class="modal-dialog">
         <div class="modal-header">
             <div class="modal-header-title-wrap">
@@ -9,7 +32,7 @@
                 </div>
                 <div>
                     <h2 class="modal-title" id="generatePenggajianTitle">Hitung &amp; Buat Slip Gaji Otomatis</h2>
-                    <p class="modal-subtitle">Kalkulasi gaji borongan dan bonus lembur dari catatan produksi yang belum masuk slip gaji.</p>
+                    <p class="modal-subtitle" id="generatePenggajianSubtitle">Kalkulasi gaji borongan dan bonus lembur dari catatan produksi yang belum masuk slip gaji.</p>
                 </div>
             </div>
 
@@ -20,7 +43,7 @@
             </button>
         </div>
 
-        <form action="{{ route('penggajian.generate') }}" method="POST" class="modal-form">
+        <form action="{{ route('penggajian.generate') }}" method="POST" class="modal-form" id="formGeneratePenggajian">
             @csrf
             <input type="hidden" name="_form_type" value="generate">
 
@@ -39,44 +62,50 @@
                 <div class="unpaid-summary-box">
                     <p class="unpaid-summary-title">
                         Catatan Produksi Siap Digaji: <strong>{{ number_format($unpaidInfo['count'] ?? 0, 0, ',', '.') }} Catatan</strong> ({{ number_format($unpaidInfo['karyawan_count'] ?? 0, 0, ',', '.') }} Karyawan)
+                        @if(($unpaidInfo['count'] ?? 0) > 0 && ! empty($unpaidInfo['range_label']))
+                            &bull; Rentang: <strong>{{ $unpaidInfo['range_label'] }}</strong>
+                        @endif
                     </p>
                     <p class="unpaid-summary-sub">
-                        Sistem otomatis mengecualikan catatan produksi yang sudah terbayar sebelumnya sehingga tidak akan pernah terjadi gaji ganda.
+                        Sistem menolak rentang tanggal yang tumpang tindih (overlap) dengan periode slip sebelumnya agar pembukuan tetap rapi dan bebas gaji ganda.
+                        @if(! empty($unpaidInfo['latest_period_label']))
+                            Periode terakhir tercatat: <strong>{{ $unpaidInfo['latest_period_label'] }}</strong>.
+                        @endif
                     </p>
                 </div>
 
-                @php
-                    $presetUnpaidStart = $unpaidInfo['earliest'] ?? now()->subDays(6)->toDateString();
-                    $presetUnpaidEnd = $unpaidInfo['latest'] ?? now()->toDateString();
-                    $presetWeekStart = now()->subDays(6)->toDateString();
-                    $presetWeekEnd = now()->toDateString();
-                    $presetMonthStart = now()->startOfMonth()->toDateString();
-                    $presetMonthEnd = now()->endOfMonth()->toDateString();
-                @endphp
-                <div class="preset-period-row">
+                <!-- Banner Mode Tambah Karyawan ke Periode Eksisting -->
+                <div class="append-mode-banner is-hidden" id="appendPeriodBanner">
+                    <div>
+                        <strong class="append-mode-title" id="appendPeriodTitle">Melengkapi Periode</strong>
+                        <p class="append-mode-sub">Periode dan tanggal penggajian dikunci mengikuti periode aktif agar tidak terjadi kesalahan. Pilih 1 karyawan atau kosongkan untuk menambahkan semua karyawan yang belum terdaftar.</p>
+                    </div>
+                    <button type="button" class="btn-switch-mode" id="btnSwitchToNewPeriod">
+                        Buat Periode Baru
+                    </button>
+                </div>
+
+                <div class="preset-period-row" id="presetPeriodRow">
                     <span class="preset-period-label">Pintasan Periode:</span>
                     <div class="preset-period-buttons">
                         <button
                             type="button"
                             class="preset-chip js-period-preset"
-                            data-start="{{ $presetUnpaidStart }}"
-                            data-end="{{ $presetUnpaidEnd }}"
+                            data-preset-type="unpaid"
                         >
                             Semua Belum Digaji
                         </button>
                         <button
                             type="button"
                             class="preset-chip js-period-preset"
-                            data-start="{{ $presetWeekStart }}"
-                            data-end="{{ $presetWeekEnd }}"
+                            data-preset-type="weekly"
                         >
                             Mingguan (7 Hari)
                         </button>
                         <button
                             type="button"
                             class="preset-chip js-period-preset"
-                            data-start="{{ $presetMonthStart }}"
-                            data-end="{{ $presetMonthEnd }}"
+                            data-preset-type="monthly"
                         >
                             Bulanan (1 Bulan)
                         </button>
@@ -90,7 +119,7 @@
                             type="date"
                             name="periode_mulai"
                             id="gen_periode_mulai"
-                            value="{{ old('periode_mulai', $unpaidInfo['earliest'] ?? now()->subDays(6)->toDateString()) }}"
+                            value="{{ old('periode_mulai', $defaultNewStart) }}"
                             required
                         >
                     </div>
@@ -101,10 +130,21 @@
                             type="date"
                             name="periode_selesai"
                             id="gen_periode_selesai"
-                            value="{{ old('periode_selesai', $unpaidInfo['latest'] ?? now()->toDateString()) }}"
+                            value="{{ old('periode_selesai', $defaultNewEnd) }}"
                             required
                         >
                     </div>
+                </div>
+
+                <!-- Live Preview & Peringatan Validasi Periode Real-Time -->
+                <div class="period-live-alert is-hidden" id="generatePeriodAlert" role="alert">
+                    <div class="period-live-alert-body">
+                        <strong class="period-live-alert-title" id="generatePeriodAlertTitle">Peringatan Periode</strong>
+                        <p class="period-live-alert-text" id="generatePeriodAlertText"></p>
+                    </div>
+                    <button type="button" class="btn-safe-period is-hidden" id="btnUseSafePeriod">
+                        Gunakan Rentang Aman
+                    </button>
                 </div>
 
                 <div class="form-grid-2">
@@ -114,9 +154,10 @@
                             type="date"
                             name="tanggal_penggajian"
                             id="gen_tanggal_penggajian"
-                            value="{{ old('tanggal_penggajian', now()->toDateString()) }}"
+                            value="{{ old('tanggal_penggajian', $defaultNewPayDate) }}"
                             required
                         >
+                        <small class="field-hint">Otomatis 1 hari setelah Periode Selesai (tetap dapat diubah manual).</small>
                     </div>
 
                     <div class="form-field">
@@ -134,11 +175,15 @@
                 <div class="form-field">
                     <label for="gen_karyawan_id">Target Karyawan (Opsional)</label>
                     <select name="karyawan_id" id="gen_karyawan_id">
-                        <option value="">-- Hitung Semua Karyawan yang Memiliki Catatan Produksi --</option>
+                        <option value="" id="genAllKaryawanOption">-- Hitung Semua Karyawan yang Memiliki Catatan Produksi --</option>
                         @foreach(($karyawans ?? collect())->groupBy('bagian') as $bagLabel => $groupKry)
                             <optgroup label="{{ $bagLabel }}">
                                 @foreach($groupKry as $k)
-                                    <option value="{{ $k->id }}" {{ (string) old('karyawan_id') === (string) $k->id ? 'selected' : '' }}>
+                                    <option
+                                        value="{{ $k->id }}"
+                                        data-base-label="{{ $k->nama_lengkap }} ({{ $k->nomor_identitas }})"
+                                        {{ (string) old('karyawan_id') === (string) $k->id ? 'selected' : '' }}
+                                    >
                                         {{ $k->nama_lengkap }} ({{ $k->nomor_identitas }})
                                     </option>
                                 @endforeach
@@ -163,8 +208,8 @@
                 <span class="modal-footer-note">Tarif borongan &amp; lembur ditarik otomatis dari setiap SPK</span>
                 <div class="modal-footer-actions">
                     <button type="button" class="btn btn-outline" data-close-modal="modalGeneratePenggajian">Batal</button>
-                    <button type="submit" class="btn btn-primary">
-                        <span>Proses &amp; Buat Slip Gaji</span>
+                    <button type="submit" class="btn btn-primary" id="btnSubmitGenerate">
+                        <span id="btnSubmitGenerateLabel">Proses &amp; Buat Slip Gaji</span>
                     </button>
                 </div>
             </div>

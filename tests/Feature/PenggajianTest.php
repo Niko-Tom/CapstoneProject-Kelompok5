@@ -478,4 +478,133 @@ class PenggajianTest extends TestCase
 
         $this->assertSame(125000.0, (float) $newSlip->total_penghasilan);
     }
+
+    public function test_generate_rejects_overlapping_period_and_allows_late_employee_on_exact_period(): void
+    {
+        // Batch 1 (07 Des – 13 Des) sudah ada
+        TargetProduksi::create([
+            'karyawan_id' => $this->penjahit->id,
+            'detail_pesanan_id' => $this->detailKemeja->id,
+            'tanggal_produksi' => '2026-12-10',
+            'target_pcs' => 20,
+            'realisasi_target_pcs' => 20,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('penggajian.generate'), [
+            'periode_mulai' => '2026-12-07',
+            'periode_selesai' => '2026-12-13',
+            'tanggal_penggajian' => '2026-12-14',
+        ])->assertRedirect(route('penggajian.index', ['periode' => '2026-12-07|2026-12-13']));
+
+        // Batch 2 (14 Des – 20 Des) sudah ada
+        TargetProduksi::create([
+            'karyawan_id' => $this->penjahit->id,
+            'detail_pesanan_id' => $this->detailKemeja->id,
+            'tanggal_produksi' => '2026-12-18',
+            'target_pcs' => 20,
+            'realisasi_target_pcs' => 20,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('penggajian.generate'), [
+            'periode_mulai' => '2026-12-14',
+            'periode_selesai' => '2026-12-20',
+            'tanggal_penggajian' => '2026-12-21',
+        ])->assertRedirect(route('penggajian.index', ['periode' => '2026-12-14|2026-12-20']));
+
+        // Catatan baru belum digaji pada 21 Des & 28 Des
+        TargetProduksi::create([
+            'karyawan_id' => $this->penjahit->id,
+            'detail_pesanan_id' => $this->detailKemeja->id,
+            'tanggal_produksi' => '2026-12-21',
+            'target_pcs' => 15,
+            'realisasi_target_pcs' => 15,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        TargetProduksi::create([
+            'karyawan_id' => $this->penjahit->id,
+            'detail_pesanan_id' => $this->detailKemeja->id,
+            'tanggal_produksi' => '2026-12-28',
+            'target_pcs' => 15,
+            'realisasi_target_pcs' => 15,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        // 1) Admin mengirim rentang lebar yang overlap (29 Nov – 28 Des) -> WAJIB DITOLAK!
+        $this->actingAs($this->admin)
+            ->post(route('penggajian.generate'), [
+                'periode_mulai' => '2026-11-29',
+                'periode_selesai' => '2026-12-28',
+                'tanggal_penggajian' => '2026-12-29',
+            ])
+            ->assertRedirect(route('penggajian.index'))
+            ->assertSessionHasErrors(['periode_mulai']);
+
+        $this->assertDatabaseCount('penggajians', 2);
+
+        // 2) Admin mengirim rentang aman tanpa overlap (21 Des – 28 Des) -> BERHASIL!
+        $this->actingAs($this->admin)
+            ->post(route('penggajian.generate'), [
+                'periode_mulai' => '2026-12-21',
+                'periode_selesai' => '2026-12-28',
+                'tanggal_penggajian' => '2026-12-29',
+            ])
+            ->assertRedirect(route('penggajian.index', ['periode' => '2026-12-21|2026-12-28']))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('penggajians', 3);
+
+        // 3) Catatan susulan untuk karyawan yg SUDAH punya slip di 21–28 Des -> ditolak (arahkan ke Hitung Ulang)
+        TargetProduksi::create([
+            'karyawan_id' => $this->penjahit->id,
+            'detail_pesanan_id' => $this->detailKemeja->id,
+            'tanggal_produksi' => '2026-12-25',
+            'target_pcs' => 10,
+            'realisasi_target_pcs' => 10,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('penggajian.generate'), [
+                'periode_mulai' => '2026-12-21',
+                'periode_selesai' => '2026-12-28',
+                'tanggal_penggajian' => '2026-12-29',
+                'karyawan_id' => $this->penjahit->id,
+            ])
+            ->assertRedirect(route('penggajian.index'))
+            ->assertSessionHasErrors(['periode_mulai']);
+
+        // 4) Karyawan lain (Cutting) yg BELUM punya slip di periode persis sama (21–28 Des) -> DIIZINKAN!
+        TargetProduksi::create([
+            'karyawan_id' => $this->cutting->id,
+            'detail_pesanan_id' => $this->detailKemeja->id,
+            'tanggal_produksi' => '2026-12-24',
+            'target_pcs' => 25,
+            'realisasi_target_pcs' => 25,
+            'pcs_tambahan_lembur' => 0,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('penggajian.generate'), [
+                'periode_mulai' => '2026-12-21',
+                'periode_selesai' => '2026-12-28',
+                'tanggal_penggajian' => '2026-12-29',
+                'karyawan_id' => $this->cutting->id,
+            ])
+            ->assertRedirect(route('penggajian.index', ['periode' => '2026-12-21|2026-12-28']))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('penggajians', 4);
+
+        // 5) Verifikasi UI: setelah Cutting juga terdaftar di 21–28 Des, tombol Tambah Karyawan pada periode tsb disabled,
+        //    serta default Periode Mulai baru otomatis = 2026-12-29 (1 hari setelah 2026-12-28)
+        $indexRes = $this->actingAs($this->admin)
+            ->get(route('penggajian.index', ['periode' => '2026-12-21|2026-12-28']));
+
+        $indexRes->assertOk()
+            ->assertSee('data-default-start="2026-12-29"', false)
+            ->assertSee('id="btnOpenAddToPeriodModal"', false);
+    }
 }

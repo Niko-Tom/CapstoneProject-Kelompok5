@@ -142,7 +142,9 @@
                         {{ $bRow->bagian }} <strong>{{ $bRow->persentase_label }}%</strong>@if(! $loop->last) &bull; @endif
                     @endforeach
                     &mdash;
-                    @if(($unpaidInfo['count'] ?? 0) > 0)
+                    @if(! empty($selectedPeriodMeta) && ($selectedPeriodMeta['missing_record_count'] ?? 0) > 0)
+                        Tersedia <strong>{{ $selectedPeriodMeta['missing_record_count'] }} catatan produksi</strong> ({{ $selectedPeriodMeta['missing_karyawan_count'] }} karyawan) yang belum masuk slip pada periode <strong>{{ $selectedPeriodMeta['label'] }}</strong>.
+                    @elseif(($unpaidInfo['count'] ?? 0) > 0)
                         Tersedia <strong>{{ $unpaidInfo['count'] }} catatan produksi</strong> ({{ $unpaidInfo['karyawan_count'] }} karyawan) yang siap dihitung ke slip gaji periode berikutnya.
                     @else
                         Seluruh catatan produksi yang selesai sudah terhitung dalam slip gaji.
@@ -200,6 +202,28 @@
 
                 @if(($filters['q'] ?? '') !== '' || ($filters['bagian'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
                     <a href="{{ route('penggajian.index', ['periode' => $filters['periode'] ?? '']) }}" class="btn btn-outline btn-sm">Reset</a>
+                @endif
+
+                @if(! empty($selectedPeriodMeta))
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-add-period-emp"
+                        id="btnOpenAddToPeriodModal"
+                        data-period-start="{{ $selectedPeriodMeta['start'] }}"
+                        data-period-end="{{ $selectedPeriodMeta['end'] }}"
+                        data-period-pay-date="{{ $selectedPeriodMeta['pay_date'] }}"
+                        data-period-label="{{ $selectedPeriodMeta['label'] }}"
+                        {{ ! ($selectedPeriodMeta['can_add_karyawan'] ?? false) ? 'disabled' : '' }}
+                        title="{{ ($selectedPeriodMeta['can_add_karyawan'] ?? false) ? 'Tambahkan karyawan yang belum terdaftar pada periode ' . $selectedPeriodMeta['label'] : 'Seluruh karyawan yang memiliki catatan produksi pada periode ini sudah terdaftar dalam slip gaji.' }}"
+                    >
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                        </svg>
+                        <span>Tambah Karyawan</span>
+                        @if(($selectedPeriodMeta['missing_karyawan_count'] ?? 0) > 0)
+                            <span class="btn-mini-badge">{{ $selectedPeriodMeta['missing_karyawan_count'] }}</span>
+                        @endif
+                    </button>
                 @endif
             </div>
         </form>

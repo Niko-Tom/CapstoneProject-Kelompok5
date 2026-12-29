@@ -1103,6 +1103,190 @@
     padding-left: 1.15rem;
 }
 
+.period-live-alert {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.78rem 0.95rem;
+    border-radius: 10px;
+    border: 1px solid #FECACA;
+    background-color: var(--color-crimson-bg);
+    color: #991B1B;
+    font-size: 0.76rem;
+    line-height: 1.45;
+}
+
+.period-live-alert.is-hidden {
+    display: none;
+}
+
+.period-live-alert.is-warning {
+    border-color: #FDE68A;
+    background-color: #FFFBEB;
+    color: #92400E;
+}
+
+.period-live-alert.is-info {
+    border-color: #BFDBFE;
+    background-color: #EFF6FF;
+    color: #1E3A8A;
+}
+
+.period-live-alert.is-success {
+    border-color: #A7F3D0;
+    background-color: var(--color-emerald-bg);
+    color: #065F46;
+}
+
+.append-mode-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 10px;
+    border: 1px solid #C7D2FE;
+    background-color: var(--color-indigo-soft);
+    color: var(--color-indigo);
+}
+
+.append-mode-banner.is-hidden,
+.preset-period-row.is-hidden {
+    display: none;
+}
+
+.append-mode-title {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.append-mode-sub {
+    margin: 0.15rem 0 0;
+    font-size: 0.71rem;
+    color: #3730A3;
+    line-height: 1.4;
+}
+
+.btn-switch-mode {
+    flex-shrink: 0;
+    padding: 0.36rem 0.68rem;
+    border-radius: 8px;
+    border: 1px solid #A5B4FC;
+    background-color: #FFFFFF;
+    color: var(--color-indigo);
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-switch-mode:hover {
+    background-color: #EEF2FF;
+}
+
+.btn-add-period-emp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 36px;
+    padding: 0 0.82rem;
+    border-radius: 9px;
+    border: 1px solid var(--color-indigo);
+    background-color: var(--color-indigo);
+    color: #FFFFFF;
+    font-family: var(--font-body);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-add-period-emp svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+.btn-add-period-emp:hover:not(:disabled) {
+    background-color: var(--color-indigo-hover);
+    border-color: var(--color-indigo-hover);
+}
+
+.btn-add-period-emp:disabled {
+    background-color: #F1F5F9;
+    border-color: var(--color-border);
+    color: #94A3B8;
+    cursor: not-allowed;
+}
+
+.btn-mini-badge {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9999px;
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+    font-size: 0.68rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.period-live-alert-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.period-live-alert-title {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 800;
+    margin-bottom: 0.15rem;
+}
+
+.period-live-alert-text {
+    margin: 0;
+}
+
+.btn-safe-period {
+    flex-shrink: 0;
+    align-self: center;
+    padding: 0.36rem 0.68rem;
+    border-radius: 8px;
+    border: 1px solid #FCA5A5;
+    background-color: #FFFFFF;
+    color: #991B1B;
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-safe-period:hover {
+    background-color: #FEF2F2;
+    border-color: #F87171;
+}
+
+.btn-safe-period.is-hidden {
+    display: none;
+}
+
+.btn-primary:disabled,
+.modal-footer .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
 .form-grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1136,6 +1320,15 @@
     color: var(--color-navy);
     font-family: var(--font-body);
     font-size: 0.8rem;
+}
+
+.form-field input.is-locked-field {
+    background-color: #F1F5F9;
+    color: #64748B;
+    border-color: #E2E8F0;
+    cursor: not-allowed;
+    pointer-events: none;
+    user-select: none;
 }
 
 .field-hint {
