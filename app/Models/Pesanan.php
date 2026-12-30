@@ -253,9 +253,15 @@ class Pesanan extends Model
             $tahap = $this->tahap_produksi ?: 'menunggu_ukur';
         }
 
-        $this->updateQuietly([
+        $updates = [
             'progres_persen' => $avgPct,
             'tahap_produksi' => $tahap,
-        ]);
+        ];
+
+        if ($this->status_pesanan === 'pending' && array_sum($divisiDone) > 0) {
+            $updates['status_pesanan'] = 'dalam_proses';
+        }
+
+        $this->updateQuietly($updates);
     }
 }

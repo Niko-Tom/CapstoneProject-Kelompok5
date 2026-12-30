@@ -74,62 +74,43 @@ class PublicPortalController extends Controller
             ->urut()
             ->get();
 
-        $matriksKesesuaian = [
-            [
-                'target' => 'Seragam Pabrik & Lapangan',
-                'desc' => 'Dibutuhkan kain dengan densitas anyaman tinggi dan tahan gesek operasional.',
-                'rows' => [
-                    ['kain' => 'American Drill 1919', 'tag' => 'PALING PAS', 'tone' => 'emerald'],
-                    ['kain' => 'Japan Drill Original', 'tag' => 'LEBIH TEBAL', 'tone' => 'indigo'],
-                    ['kain' => 'Taipan Tropical', 'tag' => 'AREA PANAS', 'tone' => 'slate'],
-                ],
-            ],
-            [
-                'target' => 'Kemeja Dinas & Kantor',
-                'desc' => 'Dibutuhkan kain bertekstur rapi, tidak kaku, dan nyaman untuk aktivitas ber-AC.',
-                'rows' => [
-                    ['kain' => 'Taipan Tropical', 'tag' => 'PALING PAS', 'tone' => 'emerald'],
-                    ['kain' => 'Oxford Yarn-Dyed', 'tag' => 'TEKSTUR KLASIK', 'tone' => 'indigo'],
-                    ['kain' => 'Japan Drill Soft-Touch', 'tag' => 'FORMAL KOKOH', 'tone' => 'slate'],
-                ],
-            ],
-            [
-                'target' => 'Jaket Bomber & Outdoor',
-                'desc' => 'Dibutuhkan sifat windproof, water-repellent, dan perlindungan cuaca lapangan.',
-                'rows' => [
-                    ['kain' => 'Taslan Milky WP', 'tag' => 'ANTI ANGIN', 'tone' => 'emerald'],
-                    ['kain' => 'Micro Parasut Halus', 'tag' => 'RINGAN SPORTY', 'tone' => 'indigo'],
-                    ['kain' => 'Baby Canvas Katun', 'tag' => 'KOKOH URBAN', 'tone' => 'slate'],
-                ],
-            ],
-            [
-                'target' => 'Wearpack Safety K3',
-                'desc' => 'Prioritas ketebalan gramasi, ketahanan robek, dan kompatibilitas reflektor 3M.',
-                'rows' => [
-                    ['kain' => 'Japan Drill High Density', 'tag' => 'TAHAN ROBEK', 'tone' => 'emerald'],
-                    ['kain' => 'American Drill Grade A', 'tag' => 'STANDAR PROYEK', 'tone' => 'indigo'],
-                    ['kain' => 'Ripstop Anti-Tear', 'tag' => 'AREA BERISIKO', 'tone' => 'slate'],
-                ],
-            ],
-            [
-                'target' => 'Polo Shirt B2B',
-                'desc' => 'Dibutuhkan rajutan pori bersirkulasi udara baik dengan kerah kaku tidak melinting.',
-                'rows' => [
-                    ['kain' => 'Lacoste CVC 24s', 'tag' => 'SERAP KERINGAT', 'tone' => 'emerald'],
-                    ['kain' => 'Cotton Pique Premium', 'tag' => 'MEWAH HALUS', 'tone' => 'indigo'],
-                    ['kain' => 'Lacoste PE Dobel', 'tag' => 'EKONOMIS EVENT', 'tone' => 'slate'],
-                ],
-            ],
-            [
-                'target' => 'Celana Kerja Lapangan',
-                'desc' => 'Dibutuhkan kelenturan gerak serta ketahanan gesekan pada bagian lutut dan saku.',
-                'rows' => [
-                    ['kain' => 'Katun Twill Stretch', 'tag' => 'ERGONOMIS', 'tone' => 'emerald'],
-                    ['kain' => 'American Drill Katun', 'tag' => 'AWET PADAT', 'tone' => 'indigo'],
-                    ['kain' => 'Ripstop Tactical', 'tag' => 'MULTI-KANTONG', 'tone' => 'slate'],
-                ],
-            ],
-        ];
+        // Bangun Matriks Kesesuaian Produk <-> Material Kain secara dinamis dari KatalogProduk di DB
+        $matrixSource = $produks->take(6);
+
+        $matriksKesesuaian = $matrixSource->map(function (KatalogProduk $item): array {
+            $rawFabrics = preg_split('/\s*[,;\/]\s*/', trim((string) $item->rekomendasi_bahan)) ?: [];
+            $fabrics = array_values(array_filter(array_map(
+                fn (string $name): string => rtrim(trim($name), ". \t\n\r\0\x0B"),
+                $rawFabrics
+            )));
+
+            if (empty($fabrics)) {
+                $fabrics = ['Konsultasi Material Custom'];
+            }
+
+            $tagPresets = [
+                ['tag' => 'REKOMENDASI UTAMA', 'tone' => 'emerald'],
+                ['tag' => 'ALTERNATIF BAIK', 'tone' => 'indigo'],
+                ['tag' => 'OPSI MATERIAL', 'tone' => 'slate'],
+            ];
+
+            $rows = [];
+            foreach (array_slice($fabrics, 0, 3) as $idx => $fabricName) {
+                $preset = $tagPresets[$idx] ?? $tagPresets[2];
+                $rows[] = [
+                    'kain' => $fabricName,
+                    'tag' => $preset['tag'],
+                    'tone' => $preset['tone'],
+                ];
+            }
+
+            return [
+                'kicker' => strtoupper($item->kategori ?: 'GARMENT B2B'),
+                'target' => $item->nama_produk,
+                'desc' => \Illuminate\Support\Str::limit((string) $item->deskripsi_spesifikasi, 105),
+                'rows' => $rows,
+            ];
+        })->values()->all();
 
         return view('public.katalog', [
             'company' => CompanyProfile::all(),

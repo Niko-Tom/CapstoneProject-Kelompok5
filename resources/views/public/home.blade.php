@@ -24,7 +24,7 @@
             </h1>
 
             <p class="pub-hero-desc">
-                Solusi manufaktur pakaian kerja, seragam pabrik, kemeja korporat, wearpack K3, dan busana custom presisi tinggi. Didukung 5 lini produksi terstandar dan tim berpengalaman di Kulon Progo, D.I. Yogyakarta.
+                Solusi manufaktur pakaian kerja, seragam pabrik, kemeja korporat, wearpack K3, dan busana custom presisi tinggi. Didukung 5 divisi produksi terstandar dan tim berpengalaman di {{ $company['address_short'] ?? 'Nanggulan, Kulon Progo, D.I. Yogyakarta' }}.
             </p>
 
             <div class="pub-hero-cta">
@@ -178,7 +178,7 @@
                     <span class="pub-why-num">06</span>
                     <div>
                         <strong>Nationwide Delivery Support</strong>
-                        <p>Pengambilan langsung di workshop Kulon Progo atau pengiriman ekspedisi kargo aman ke seluruh wilayah Indonesia.</p>
+                        <p>Pengambilan langsung di workshop {{ $company['address_short'] ?? 'Nanggulan, Kulon Progo, D.I. Yogyakarta' }} atau pengiriman ekspedisi kargo aman ke seluruh wilayah Indonesia.</p>
                     </div>
                     <span class="pub-why-arrow">&nearr;</span>
                 </div>
@@ -186,10 +186,10 @@
         </div>
 
         <div class="pub-why-arch">
-            <img src="{{ asset('images/public/factory-qc.jpg') }}" alt="Lini produksi standar industri CV Prasty Mandiri" loading="lazy">
+            <img src="{{ asset('images/public/factory-qc.jpg') }}" alt="Lini produksi standar industri {{ $company['name'] ?? 'CV Prasty Mandiri' }}" loading="lazy">
             <div class="pub-why-arch-caption">
                 <span>FASILITAS STANDAR INDUSTRI</span>
-                <p>Lini jahit, bordir komputer, dan stasiun finishing terorganisir di Kulon Progo siap menjaga ketepatan tenggat SPK Anda.</p>
+                <p>Lini jahit, bordir komputer, dan stasiun finishing terorganisir di {{ $company['address_short'] ?? 'Nanggulan, Kulon Progo, D.I. Yogyakarta' }} siap menjaga ketepatan tenggat SPK Anda.</p>
             </div>
         </div>
     </div>
@@ -216,7 +216,7 @@
             <span class="pub-pill-eyebrow">TENTANG {{ strtoupper($company['name'] ?? 'CV PRASTY MANDIRI') }}</span>
             <h2 class="pub-section-title">Presisi Dalam Setiap Jahitan, Konsisten Dalam Setiap Pesanan.</h2>
             <p>
-                Berdiri dengan komitmen menjadi mitra konveksi B2B terpercaya di Kulon Progo, D.I. Yogyakarta, <strong>{{ $company['name'] ?? 'CV Prasty Mandiri' }}</strong> memadukan keterampilan pengrajin jahit berpengalaman dengan sistem manajemen produksi digital yang transparan.
+                Berdiri dengan komitmen menjadi mitra konveksi B2B terpercaya di {{ $company['address_short'] ?? 'Nanggulan, Kulon Progo, D.I. Yogyakarta' }}, <strong>{{ $company['name'] ?? 'CV Prasty Mandiri' }}</strong> memadukan keterampilan pengrajin jahit berpengalaman dengan sistem manajemen produksi digital yang transparan.
             </p>
             <p>
                 Kami melayani pengadaan seragam dinas, pakaian kerja lapangan berstandar K3, kemeja korporat, hingga seragam institusi pendidikan dengan jaminan keaslian bahan serta ketepatan jadwal distribusi.
@@ -402,65 +402,8 @@
     </div>
 </section>
 
-<!-- ===== WHAT OUR CLIENTS SAY ===== -->
-<section class="pub-section">
-    <div class="pub-container">
-        <div class="pub-center-head">
-            <p class="pub-section-kicker">ULASAN KEMITRAAN</p>
-            <h2 class="pub-section-title">What Our Clients Say</h2>
-            <p class="pub-section-sub">
-                Komitmen ketepatan jadwal dan kerapian jahitan bagi mitra instansi, perusahaan, dan pendidikan.
-            </p>
-        </div>
-
-        <div class="pub-review-grid">
-            <article class="pub-review-card">
-                <div class="pub-stars" aria-label="Rating 5 dari 5">&starf;&starf;&starf;&starf;&starf;</div>
-                <p class="pub-review-quote">
-                    &ldquo;Pengadaan wearpack lapangan tim proyek kami selesai tepat waktu sebelum jadwal SPK. Bahan American Drill tebal, reflektor rapi, dan jahitan di titik beban sangat kuat.&rdquo;
-                </p>
-                <div class="pub-review-author">
-                    <span class="pub-review-avatar">BS</span>
-                    <div>
-                        <strong>Bambang S.</strong>
-                        <small>Procurement Manager &mdash; Konstruksi &amp; Proyek</small>
-                    </div>
-                </div>
-            </article>
-
-            <article class="pub-review-card">
-                <div class="pub-stars" aria-label="Rating 5 dari 5">&starf;&starf;&starf;&starf;&starf;</div>
-                <p class="pub-review-quote">
-                    &ldquo;Kemeja PDH bordir untuk staf kantor kami sangat rapi. Pola fitting pas di badan, bahan Taipan Tropical sejuk dipakai seharian, dan progres SPK mudah dipantau.&rdquo;
-                </p>
-                <div class="pub-review-author">
-                    <span class="pub-review-avatar pub-review-avatar--indigo">AN</span>
-                    <div>
-                        <strong>Anggraini N.</strong>
-                        <small>HR &amp; GA &mdash; Instansi &amp; Perbankan Daerah</small>
-                    </div>
-                </div>
-            </article>
-
-            <article class="pub-review-card">
-                <div class="pub-stars" aria-label="Rating 5 dari 5">&starf;&starf;&starf;&starf;&starf;</div>
-                <p class="pub-review-quote">
-                    &ldquo;Bantuan konsultasi bahan serta pendataan ukuran lengkap untuk mahasiswa praktek bengkel sangat membantu panitia. Pengemasan rapi per ukuran siap langsung dibagikan.&rdquo;
-                </p>
-                <div class="pub-review-author">
-                    <span class="pub-review-avatar pub-review-avatar--coral">RH</span>
-                    <div>
-                        <strong>Rendra H.</strong>
-                        <small>Koordinator Pengadaan &mdash; Institusi Vokasi</small>
-                    </div>
-                </div>
-            </article>
-        </div>
-    </div>
-</section>
-
 <!-- ===== DARK CTA BANNER ===== -->
-<section class="pub-section pub-section--warm">
+<section class="pub-section">
     <div class="pub-container">
         <div class="pub-dark-cta-card">
             <div>

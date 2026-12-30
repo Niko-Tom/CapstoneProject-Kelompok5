@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\KategoriProduk;
 use App\Models\Penggajian;
+use App\Models\PesanKonsultasi;
 use App\Models\Pesanan;
 use App\Models\TargetProduksi;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -130,6 +133,22 @@ class AppServiceProvider extends ServiceProvider
                             'url' => route('penggajian.index'),
                         ];
                     }
+
+                    if (Schema::hasTable('pesan_konsultasis')) {
+                        $newConsultCount = PesanKonsultasi::query()
+                            ->where('status', 'baru')
+                            ->count();
+
+                        if ($newConsultCount > 0) {
+                            $notifications[] = [
+                                'tone' => 'info',
+                                'title' => $newConsultCount . ' Pesan Konsultasi Publik Baru',
+                                'subtitle' => 'Permintaan penawaran dari formulir Hubungi Kami menunggu tindak lanjut.',
+                                'badge' => 'Konsultasi',
+                                'url' => route('pengaturan.index', ['tab' => 'konsultasi']),
+                            ];
+                        }
+                    }
                 } catch (\Throwable) {
                     $notifications = [];
                 }
@@ -139,6 +158,25 @@ class AppServiceProvider extends ServiceProvider
                 'navbarNotifications' => $notifications,
                 'navbarNotifCount' => count($notifications),
             ]);
+        });
+
+        View::composer('public.partials.footer', function ($view): void {
+            $footerCategories = collect();
+
+            try {
+                if (Schema::hasTable('kategori_produks')) {
+                    $footerCategories = KategoriProduk::query()
+                        ->aktif()
+                        ->jenis('produk')
+                        ->urut()
+                        ->take(6)
+                        ->get(['nama_kategori']);
+                }
+            } catch (\Throwable) {
+                $footerCategories = collect();
+            }
+
+            $view->with('footerKategoriList', $footerCategories);
         });
     }
 }

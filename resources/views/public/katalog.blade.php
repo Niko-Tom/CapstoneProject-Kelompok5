@@ -30,7 +30,7 @@
             <div class="pub-stat-chip-card">
                 <small>LAYANAN PENGADAAN B2B</small>
                 <strong>Min. {{ $minOrderPcs ?? 12 }} Pcs</strong>
-                <span>Made-to-Order &bull; QC 5 Divisi di Kulon Progo</span>
+                <span>Made-to-Order &bull; QC 5 Divisi ({{ $company['address_short'] ?? 'Nanggulan, Kulon Progo' }})</span>
             </div>
         </div>
 
@@ -152,11 +152,14 @@
                             </div>
 
                             <div class="pub-catalog-actions">
-                                <a href="{{ $waProdukUrl }}" target="_blank" rel="noopener" class="pub-btn pub-btn--dark pub-btn--sm">
-                                    Konsultasikan Model Ini &nearr;
+                                <a
+                                    href="{{ route('public.kontak', ['kategori' => $item->kategori, 'produk' => $item->nama_produk]) }}#formulir-konsultasi"
+                                    class="pub-btn pub-btn--dark pub-btn--sm"
+                                >
+                                    Minta Penawaran Model Ini &nearr;
                                 </a>
-                                <a href="#material-kain" class="pub-btn pub-btn--white pub-btn--sm">
-                                    Lihat Paduan Kain
+                                <a href="{{ $waProdukUrl }}" target="_blank" rel="noopener" class="pub-btn pub-btn--white pub-btn--sm">
+                                    Tanya via WhatsApp
                                 </a>
                             </div>
                         </div>
@@ -167,15 +170,16 @@
     </div>
 </section>
 
-<!-- ===== MATRIKS KESESUAIAN PRODUK <-> MATERIAL KAIN (DARK) ===== -->
+<!-- ===== MATRIKS KESESUAIAN PRODUK <-> MATERIAL KAIN (DINAMIS DARI DB) ===== -->
+@if(! empty($matriksKesesuaian))
 <section class="pub-section pub-section--dark">
     <div class="pub-container">
         <div class="pub-split-head">
             <div>
-                <p class="pub-section-kicker pub-section-kicker--coral">&diams; KOMBINASI REKOMENDASI AHLI</p>
+                <p class="pub-section-kicker pub-section-kicker--coral">&diams; PANDUAN REKOMENDASI BAHAN</p>
                 <h2 class="pub-section-title">Matriks Kesesuaian Produk &harr; Material Kain</h2>
                 <p class="pub-why-intro">
-                    Menjawab keraguan pengadaan: produk apa yang ingin dibuat, dan jenis kain apa yang paling ideal untuk karakteristik fungsionalnya.
+                    Ringkasan rekomendasi kain dari katalog aktif untuk membantu memilih material yang paling sesuai dengan kebutuhan operasional instansi Anda.
                 </p>
             </div>
         </div>
@@ -184,7 +188,7 @@
             @foreach($matriksKesesuaian as $card)
                 <article class="pub-matrix-card">
                     <div>
-                        <span class="pub-matrix-kicker">GARMENT TARGET</span>
+                        <span class="pub-matrix-kicker">{{ $card['kicker'] ?? 'GARMENT TARGET' }}</span>
                         <h3>{{ $card['target'] }}</h3>
                     </div>
                     <p>{{ $card['desc'] }}</p>
@@ -211,6 +215,7 @@
         </div>
     </div>
 </section>
+@endif
 
 <!-- ===== KATEGORI 02: RAGAM MATERIAL KAIN UNGGULAN (DINAMIS DARI DB) ===== -->
 <section class="pub-section pub-section--warm" id="material-kain">
@@ -274,29 +279,29 @@
     </div>
 </section>
 
-<!-- ===== 4 STAT MUTU + DARK CTA ===== -->
+<!-- ===== 4 STANDAR LAYANAN NYATA + DARK CTA ===== -->
 <section class="pub-section">
     <div class="pub-container">
         <div class="pub-quality-4grid">
             <div class="pub-quality-item">
-                <strong>100%</strong>
-                <span>Kain Grade A</span>
-                <small>Bebas cacat tenun &amp; lubang jarum</small>
+                <strong>Min. {{ $minOrderPcs ?? 12 }} Pcs</strong>
+                <span>Minimal Order B2B</span>
+                <small>Fleksibel mulai 1 lusin per model pakaian</small>
             </div>
             <div class="pub-quality-item">
-                <strong>Grade 4+</strong>
-                <span>Color Fastness</span>
-                <small>Ketahanan warna cuci berulang</small>
+                <strong>5 Divisi</strong>
+                <span>Kontrol Produksi</span>
+                <small>Cutting, Bordir, Jahit, Finishing &amp; Press</small>
             </div>
             <div class="pub-quality-item">
-                <strong>3-Ply</strong>
-                <span>Thread Integrity</span>
-                <small>Benang jahit poliester heavy tensile</small>
+                <strong>5 Parameter</strong>
+                <span>Ukur Antropometri</span>
+                <small>Mendukung size matrix &amp; ukuran individu</small>
             </div>
             <div class="pub-quality-item">
-                <strong>&plusmn; 1,5 cm</strong>
-                <span>Toleransi Ukuran</span>
-                <small>Presisi pola &amp; pengukuran 5 parameter</small>
+                <strong>Real-Time</strong>
+                <span>Lacak Status SPK</span>
+                <small>Progres produksi dapat dipantau mandiri</small>
             </div>
         </div>
 

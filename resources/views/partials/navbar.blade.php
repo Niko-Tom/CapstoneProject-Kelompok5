@@ -147,18 +147,17 @@
             </div>
         </div>
 
-        <button
-            type="button"
+        <a
+            href="{{ route('pengaturan.index') }}"
             class="navbar-user-chip"
-            title="Informasi Akun ({{ Auth::user()->name ?? 'Pengguna' }})"
-            aria-label="Informasi Akun"
-            data-open-account-modal
+            title="Pengaturan Akun ({{ Auth::user()->name ?? 'Pengguna' }})"
+            aria-label="Pengaturan Akun"
         >
             <div class="navbar-avatar">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
             </div>
-        </button>
+        </a>
     </div>
 </header>

@@ -199,7 +199,10 @@ class PublicPortalTest extends TestCase
             ->assertSee('Kemeja PDH Eksekutif Dinas')
             ->assertSee('American Drill 1919')
             ->assertSee('Nanggulan, Kulon Progo')
+            ->assertSee('Kemeja Korporat')
             ->assertDontSee('Produk Rahasia Internal Draft')
+            ->assertDontSee('What Our Clients Say')
+            ->assertDontSee('Bambang S.')
             ->assertDontSee('Tentang Kami')
             ->assertDontSee('>Layanan<', false);
     }
@@ -229,6 +232,9 @@ class PublicPortalTest extends TestCase
             ->assertOk()
             ->assertSee('Kemeja PDH Eksekutif Dinas')
             ->assertSee('American Drill 1919')
+            ->assertSee('Taipan Tropical')
+            ->assertSee('Minta Penawaran Model Ini')
+            ->assertDontSee('Color Fastness')
             ->assertDontSee('Produk Rahasia Internal Draft');
 
         $this->get(route('public.katalog', ['kategori' => 'Kemeja Korporat']))

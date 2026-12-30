@@ -26,13 +26,15 @@
             </div>
 
             <div class="pub-footer-col">
-                <h3 class="pub-footer-heading">LAYANAN GARMENT</h3>
+                <h3 class="pub-footer-heading">KATALOG GARMENT</h3>
                 <ul class="pub-footer-list">
-                    <li><a href="{{ route('public.katalog') }}">Seragam Pabrik &amp; Industri</a></li>
-                    <li><a href="{{ route('public.katalog') }}">Kemeja Korporat &amp; PDH</a></li>
-                    <li><a href="{{ route('public.katalog') }}">Wearpack &amp; Coverall Safety</a></li>
-                    <li><a href="{{ route('public.katalog') }}">Jaket Bomber, Parka &amp; Rompi</a></li>
-                    <li><a href="{{ route('public.katalog') }}">Polo Shirt &amp; Kaos Event</a></li>
+                    @forelse($footerKategoriList ?? [] as $kat)
+                        <li>
+                            <a href="{{ route('public.katalog', ['kategori' => $kat->nama_kategori]) }}">{{ $kat->nama_kategori }}</a>
+                        </li>
+                    @empty
+                        <li><a href="{{ route('public.katalog') }}">Semua Lini Produk Garment</a></li>
+                    @endforelse
                     <li><a href="{{ route('public.katalog') }}#material-kain">Direktori Material Kain</a></li>
                 </ul>
             </div>

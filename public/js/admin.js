@@ -91,42 +91,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Modal Informasi Akun & Sistem
-    const accountModal = document.getElementById('modalAccountInfo');
-
-    function openAccountModal() {
-        if (!accountModal) return;
-        closeAllPopovers(null);
-        accountModal.classList.add('is-open');
-        document.body.style.overflow = 'hidden';
-    }
-
-    function closeAccountModal() {
-        if (!accountModal) return;
-        accountModal.classList.remove('is-open');
-        document.body.style.overflow = '';
-    }
-
-    document.querySelectorAll('[data-open-account-modal]').forEach(function (btn) {
-        btn.addEventListener('click', openAccountModal);
-    });
-
-    document.querySelectorAll('[data-close-account-modal]').forEach(function (btn) {
-        btn.addEventListener('click', closeAccountModal);
-    });
-
-    if (accountModal) {
-        accountModal.addEventListener('click', function (event) {
-            if (event.target === accountModal) {
-                closeAccountModal();
-            }
-        });
-    }
-
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
             closeAllPopovers(null);
-            closeAccountModal();
             closeAllCalendars(null);
         }
     });
