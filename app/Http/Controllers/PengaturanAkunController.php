@@ -75,8 +75,8 @@ class PengaturanAkunController extends Controller
     {
         $data = $request->validated();
         $normalizedWa = PengaturanPerusahaan::normalizeWhatsappInternational($data['no_whatsapp']);
-        $displayWa = $data['whatsapp_tampil'] !== ''
-            ? $data['whatsapp_tampil']
+        $displayWa = trim((string) ($data['whatsapp_tampil'] ?? '')) !== ''
+            ? trim((string) $data['whatsapp_tampil'])
             : PengaturanPerusahaan::formatWhatsappDisplay($normalizedWa);
 
         $pengaturan = PengaturanPerusahaan::current();
